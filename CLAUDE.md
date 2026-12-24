@@ -7,7 +7,7 @@ Aplicativo de gestão da marcenaria. Interface e textos em português do Brasil,
 
 ## Onde fica
 - `lib/regras.js`: datas, etapas, parcelas e trava de produção (puro). `lib/nucleo.js`: ações, permissões e o que cada um vê (puro). `lib/demo.js`: dados fictícios.
-- `servidor/`: gravação e login. `server.js`: rede, arquivos e segurança. `public/`: telas.
+- `servidor/`: gravação e login. `public/busca.js`: busca da galeria (puro). `server.js`: rede, arquivos e segurança. `public/`: telas.
 
 ## Regras
 - Dinheiro em centavos inteiros. Datas `AAAA-MM-DD` no fuso `America/Sao_Paulo`.
@@ -26,3 +26,5 @@ Aplicativo de gestão da marcenaria. Interface e textos em português do Brasil,
 - Recebimento tem valor livre (`recebimentos` no projeto) e abate as parcelas na ordem; `pagoEm` da parcela é calculado, nunca gravado.
 - Duas interfaces no mesmo `public/app.js` (corte em 768 px, `largo`): o celular fica como está; o computador usa menu lateral, tabelas e projeto em 12 colunas, com estilos na classe `mesa`. Mudou uma tela, confira as duas.
 - Medidas e peças (`pecas` no projeto, milímetros) são só anotação, não plano de corte, e nunca vão para a página do cliente. Materiais é a lista de compras lançadas, não estoque.
+- Galeria reúne todas as imagens (registros, notas, contratos e fotos avulsas em `galeria`). O que aparece em cada uma fica em `imagens`, por nome de arquivo. Nada disso vai para a página do cliente; notas e contratos só com a permissão `dinheiro` e nunca saem por `/api/descrever`.
+- As descrições são feitas uma vez por semana pelo Claude, a pedido do dono, por `/api/descrever` (passos no README), só nas fotos sem nada escrito. O aplicativo não chama nenhuma inteligência artificial.

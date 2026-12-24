@@ -1,4 +1,5 @@
 import { esc, reais, centavos, semana, dia, dias, maisDias, quando, diaSP, plural, progresso, MESES } from '/util.js';
+import { procurar, parecidas } from '/busca.js';
 import { telaCliente } from '/cliente-tela.js';
 
 const VERSAO = '__VERSAO__';
@@ -12,9 +13,10 @@ const ETAPAS = [
 const TIPOS = { MEDICAO: 'Medição', ENTREGA: 'Entrega', PEDRA: 'Pedra', DIARIA: 'Diária fora', FOLGA: 'Folga', OUTRO: 'Outro' };
 const FORMAS = { PIX: 'Pix', DINHEIRO: 'Dinheiro', CARTAO: 'Cartão', TRANSFERENCIA: 'Transferência', OUTRO: 'Outra' };
 const GASTOS = { MATERIAL: 'Material', TRANSPORTE: 'Transporte', OFICINA: 'Gasto da oficina', RETIRADA: 'Retirada para a casa', IMPOSTO: 'Imposto', OUTRO: 'Outro' };
-const NOVIDADES = [['1.4.0', 'Calendário com os serviços em andamento', ['Ao criar um projeto, o calendário mostra os dias em que a oficina já está ocupada', 'Toque em um dia para ver qual serviço está nele', 'A previsão de corte e de entrega aparece antes de criar o projeto']], ['1.3.0', 'Tela própria para o computador', ['No computador, menu na lateral, que pode ser recolhido', 'Projetos em lista ou em colunas, por etapa', 'Projeto em duas áreas, com o dinheiro, o cliente e o histórico sempre à vista', 'Telas de orçamentos, clientes e materiais', 'Medidas e peças anotadas no projeto, também pelo celular']], ['1.2.0', 'Contrato guardado no projeto', ['Enviar o contrato assinado, em PDF ou em fotos, e abrir quando precisar', 'Só quem vê o dinheiro abre o contrato', 'Linha de progresso mais limpa, com o número da etapa']], ['1.1.0', 'Recebimentos e observações', ['Lançar recebimento, no projeto e no Mês: qualquer valor, com data, forma e observação', 'Um pagamento parcial abate as parcelas na ordem do contrato', 'Observação e foto ao concluir uma etapa']], ['1.0.1', 'Nome novo', ['O aplicativo agora se chama Marcenaria Cardoso']], ['1.0.0', 'Primeira versão', ['Tarefa do dia em uma tela só', 'Onde parei, com foto e áudio', 'Nove etapas com datas calculadas em dias úteis', 'Aviso antes de começar dois projetos no corte', 'Agenda com a próxima data livre', 'Dinheiro por projeto e fechamento do mês', 'Página para o cliente acompanhar']]];
+const NOVIDADES = [['1.5.0', 'Galeria', ['Todas as fotos do aplicativo em um lugar só, com pesquisa', 'Procure pelo que aparece na foto: cozinha, ripado, painel de TV', 'Descrição e palavras de busca em cada foto, que você pode mudar', 'Guarde também as fotos dos trabalhos antigos', 'Veja as fotos por projeto e as fotos parecidas']], ['1.4.0', 'Calendário com os serviços em andamento', ['Ao criar um projeto, o calendário mostra os dias em que a oficina já está ocupada', 'Toque em um dia para ver qual serviço está nele', 'A previsão de corte e de entrega aparece antes de criar o projeto']], ['1.3.0', 'Tela própria para o computador', ['No computador, menu na lateral, que pode ser recolhido', 'Projetos em lista ou em colunas, por etapa', 'Projeto em duas áreas, com o dinheiro, o cliente e o histórico sempre à vista', 'Telas de orçamentos, clientes e materiais', 'Medidas e peças anotadas no projeto, também pelo celular']], ['1.2.0', 'Contrato guardado no projeto', ['Enviar o contrato assinado, em PDF ou em fotos, e abrir quando precisar', 'Só quem vê o dinheiro abre o contrato', 'Linha de progresso mais limpa, com o número da etapa']], ['1.1.0', 'Recebimentos e observações', ['Lançar recebimento, no projeto e no Mês: qualquer valor, com data, forma e observação', 'Um pagamento parcial abate as parcelas na ordem do contrato', 'Observação e foto ao concluir uma etapa']], ['1.0.1', 'Nome novo', ['O aplicativo agora se chama Marcenaria Cardoso']], ['1.0.0', 'Primeira versão', ['Tarefa do dia em uma tela só', 'Onde parei, com foto e áudio', 'Nove etapas com datas calculadas em dias úteis', 'Aviso antes de começar dois projetos no corte', 'Agenda com a próxima data livre', 'Dinheiro por projeto e fechamento do mês', 'Página para o cliente acompanhar']]];
 const IC = {
   orcamentos: '<path d="M6 3h9l4 4v14H6zM14.5 3v5H19M9 12h7M9 16h5"/>', clientes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.1.8 3.5 2.7 3.5 5.4"/>', materiais: '<path d="M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/>',
+  galeria: '<path d="M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5"/><circle cx="15.5" cy="9" r="1.5"/>',
   lateral: '<path d="M4 4.5h16v15H4zM9.5 4.5v15"/>', editar: '<path d="M4 20l1-4L16.5 4.5l3 3L8 19z"/>',
   hoje: '<path d="M4 7.5h16M8 3v4M16 3v4M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8.5 14l2.5 2.5 4.5-5"/>', projetos: '<path d="M4 4h16v16H4zM4 10h16M12 10v10M9.5 14v2M14.5 14v2"/>',
   agenda: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', mes: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', mais: '<path d="M4 7h16M4 12h16M4 17h16"/>',
@@ -29,6 +31,7 @@ const pegar = k => { try { return localStorage.getItem(k); } catch { return null
 const largo = matchMedia('(min-width: 768px)'), medio = matchMedia('(min-width: 1024px)');
 let ordem = { k: 'prazo', desce: false };
 let D = null, mesVisto = null, modoEntrada = 'entrar', usuarios = null, simulado = null;
+let fotos = null, erroFotos = '', filtro = { q: '', tipo: 'TRABALHO', projeto: '', modo: 'fotos', max: 48 };
 
 // ---------- rede ----------
 class Erro extends Error { constructor(m, status, x) { super(m); this.status = status; Object.assign(this, x); } }
@@ -250,7 +253,7 @@ function telaProjeto(id) {
     semDinheiro: m ? '' : `<section class="cartao"><h2>Gastos</h2><button class="botao" data-a="gasto" data-p="${p.id}">Lançar gasto</button></section>`,
     valor: `<button class="botao" data-a="valor" data-p="${p.id}">${p.valor ? 'Mudar valor' : 'Definir valor'}</button>`,
     pagina: ed ? `<section class="cartao"><h2>Página do cliente</h2>${p.linkAtivo ? `<p>O link está ligado. Quem tiver o link vê as etapas, a previsão e as fotos liberadas, sem valores.</p><div class="acoes"><button class="botao forte" data-a="copiar" data-p="${p.id}">Enviar o link</button><button class="botao" data-a="ver-cliente" data-p="${p.id}">Ver como o cliente</button><button class="botao" data-a="link" data-v="novo" data-p="${p.id}">Trocar o link</button><button class="botao" data-a="link" data-v="desligar" data-p="${p.id}">Desligar</button></div>` : `<p>O cliente acompanha as etapas por um link, sem ver valores.</p><button class="botao forte" data-a="link" data-v="ligar" data-p="${p.id}">Ligar a página do cliente</button>`}</section>` : '',
-    registros: titulo => `<section class="cartao"><h2>${titulo}</h2>${p.registros.length ? p.registros.map(r => `<article class="registro"><p class="mudo">${quando(r.em)}, ${esc(r.por)}, ${ETAPAS[r.ordem - 1][0].toLowerCase()}</p>${r.proxima ? `<strong>${esc(r.proxima)}</strong>` : ''}${r.texto ? `<p>${esc(r.texto)}</p>` : ''}${midia(r)}${ed ? `<div class="acoes">${r.foto ? `<button class="botao" data-a="mostrar" data-x="${r.id}" data-v="${r.cliente ? '' : '1'}">${r.cliente ? 'Esconder do cliente' : 'Mostrar ao cliente'}</button>` : ''}<button class="botao" data-a="apagar-registro" data-x="${r.id}">Apagar</button></div>` : ''}</article>`).join('') : '<p class="mudo">Nenhum registro ainda.</p>'}</section>`,
+    registros: titulo => `<section class="cartao"><div class="linha"><h2>${titulo}</h2>${p.registros.some(r => r.foto) ? `<a href="#galeria/${p.id}">Ver na galeria</a>` : ''}</div>${p.registros.length ? p.registros.map(r => `<article class="registro"><p class="mudo">${quando(r.em)}, ${esc(r.por)}, ${ETAPAS[r.ordem - 1][0].toLowerCase()}</p>${r.proxima ? `<strong>${esc(r.proxima)}</strong>` : ''}${r.texto ? `<p>${esc(r.texto)}</p>` : ''}${midia(r)}${ed ? `<div class="acoes">${r.foto ? `<button class="botao" data-a="mostrar" data-x="${r.id}" data-v="${r.cliente ? '' : '1'}">${r.cliente ? 'Esconder do cliente' : 'Mostrar ao cliente'}</button>` : ''}<button class="botao" data-a="apagar-registro" data-x="${r.id}">Apagar</button></div>` : ''}</article>`).join('') : '<p class="mudo">Nenhum registro ainda.</p>'}</section>`,
     nota: ativo ? `<p class="nota ${p.atrasada ? 'ruim' : p.passouPrazo ? '' : 'bom'}">Prometido para ${dia(p.prometido)}. Previsão: ${dia(p.previsao)}.${p.atrasada ? ' A etapa atual passou da data.' : ''}</p>` : '',
     pecas: secaoPecas(p),
   };
@@ -286,7 +289,7 @@ function lateral(ativa) {
   const item = ([k, r]) => `<a href="#${k}" title="${r}" ${k === ativa ? 'aria-current="page"' : ''}>${ic(k)}<span>${r}</span>${k === 'mais' && D.pendentes ? `<b aria-label="${D.pendentes} pendentes">${D.pendentes}</b>` : ''}</a>`;
   const escuro = document.documentElement.dataset.tema === 'escuro', rot = curta() ? 'Abrir o menu' : 'Recolher o menu';
   return `<aside class="lateral"><div class="logo"><img src="/icone.svg" alt=""><strong>Marcenaria Cardoso</strong><button class="icone" data-a="lateral" aria-label="${rot}" title="${rot}" aria-expanded="${!curta()}">${ic('lateral')}</button></div>
-  <nav aria-label="Principal">${[['projetos', 'Projetos'], ...D.mes ? [['orcamentos', 'Orçamentos']] : [], ['clientes', 'Clientes'], ...D.mes ? [['materiais', 'Materiais']] : []].map(item).join('')}<hr>${ABAS.filter(([k]) => k !== 'projetos' && (k !== 'mes' || D.mes)).map(item).join('')}</nav>
+  <nav aria-label="Principal">${[['projetos', 'Projetos'], ...D.mes ? [['orcamentos', 'Orçamentos']] : [], ['clientes', 'Clientes'], ['galeria', 'Galeria'], ...D.mes ? [['materiais', 'Materiais']] : []].map(item).join('')}<hr>${ABAS.filter(([k]) => !['projetos', 'galeria'].includes(k) && (k !== 'mes' || D.mes)).map(item).join('')}</nav>
   <footer><button data-a="tema" title="Trocar entre claro e escuro">${ic(escuro ? 'sol' : 'lua')}<span>${escuro ? 'Tema claro' : 'Tema escuro'}</span></button><p class="quem">${esc(D.eu.nome)}</p><p id="estado" role="status" title="Sem internet, você vê a última cópia guardada neste aparelho. Para gravar, espere a conexão voltar.">${estadoRede()}</p></footer></aside>`;
 }
 /** Tabela densa. Cada coluna é um texto ou [texto, classe, chave de ordenação]. */
@@ -381,24 +384,78 @@ const telaNovidades = () => `<h1>Novidades</h1>${NOVIDADES.map(([v, t, l]) => `<
 const telaManual = () => `<h1>Como usar</h1><section class="cartao manual"><h2>Para quem está na oficina</h2><ol><li>Abra em Hoje. A tarefa do dia aparece em letras grandes.</li><li>Toque em Começar quando for trabalhar nela.</li><li>Vai parar no meio? Toque em Onde parei e deixe foto, áudio ou uma frase com a próxima coisa a fazer.</li><li>Acabou? Toque em Terminei esta etapa e, se quiser, deixe uma observação e uma foto. A próxima aparece sozinha.</li></ol></section>
   <section class="cartao manual"><h2>Para quem cuida da agenda</h2><ol><li>Antes de prometer um prazo, use Agenda, Quando posso entregar?</li><li>Crie o projeto com o valor e os dias de cada parte. No Início, o calendário mostra os dias em que a oficina já está ocupada. As parcelas de 50%, 30% e 20% saem prontas.</li><li>Contrato assinado? No projeto, toque em Enviar contrato e escolha o PDF ou as fotos das páginas.</li><li>Tirou as medidas? No projeto, toque em Nova medida e anote cada peça, em milímetros.</li><li>Marque folgas e diárias fora na agenda. Elas saem da conta dos dias livres.</li><li>Se o trabalho atrasar, abra o projeto e toque em Refazer datas a partir de hoje.</li></ol></section>
   <section class="cartao manual"><h2>Dinheiro</h2><ul><li>Entrou dinheiro? Toque em Lançar recebimento, no projeto ou em Mês. Pode ser só uma parte da parcela.</li><li>Lance os gastos no projeto, com a foto da nota.</li><li>O dinheiro que vai para a casa entra em Mês, Lançar gasto, Retirada para a casa.</li><li>Um dia conta como trabalhado quando alguém começa, registra ou termina uma etapa.</li></ul></section>
+  <section class="cartao manual"><h2>Galeria</h2><ul><li>Toda foto guardada no aplicativo aparece na Galeria.</li><li>Pesquise pelo que aparece nela, pelo projeto, pelo cliente ou pela etapa.</li><li>Trabalho antigo? Toque em Adicionar fotos e dê um nome ao trabalho.</li><li>Abra a foto para mudar a descrição e as palavras de busca.</li></ul></section>
   <section class="cartao manual"><h2>Página do cliente</h2><p>No projeto, ligue a página e envie o link. O cliente vê as etapas, a previsão e só as fotos que você liberar.</p></section>`;
 
+// ---------- galeria ----------
+const ORIGENS = { REGISTRO: 'Foto do trabalho', GALERIA: 'Foto do trabalho', NOTA: 'Nota de gasto', CONTRATO: 'Contrato' };
+const deTrabalho = f => f.origem === 'REGISTRO' || f.origem === 'GALERIA';
+const nomeFoto = f => projeto(f.projetoId)?.nome || f.trabalho || (f.origem === 'NOTA' ? 'Gasto geral' : 'Sem projeto');
+const diaFoto = f => { const d = f.em.length === 10 ? f.em : diaSP(f.em); return `${dia(d)} de ${d.slice(0, 4)}`; };
+const altFoto = f => f.descricao || [ORIGENS[f.origem], nomeFoto(f), ...f.marcas.slice(0, 4)].join(', ');
+/** O que a busca lê em cada foto, com o peso de cada parte. */
+const camposFoto = f => { const p = projeto(f.projetoId); return [[f.marcas.join(' '), 4], [f.descricao, 3], [nomeFoto(f), 3], [f.texto, 2], [p?.cliente, 2], [f.ordem ? ETAPAS[f.ordem - 1][0] : '', 1], [ORIGENS[f.origem], 1], [diaFoto(f), 1], [MESES[(f.em.length === 10 ? f.em : diaSP(f.em)).slice(5, 7) - 1], 1]]; };
+async function buscarFotos() {
+  try { fotos = (await rede.pedir('galeria')).map(f => ({ ...f, campos: camposFoto(f) })); erroFotos = ''; }
+  catch (e) { if (e.status === 401) return carregar(); erroFotos = e.message; }
+  mostrarFotos();
+}
+const mostrarFotos = () => { const a = $('#achadas'); if (a) a.innerHTML = achadas(); };
+const quadroFotos = l => `<div class="fotos">${l.map(f => `<button data-a="foto" data-x="${esc(f.arquivo)}"><img src="${esc(rede.arquivo(f.arquivo))}" alt="${esc(altFoto(f))}" loading="lazy"><span>${esc(nomeFoto(f))}</span><small>${deTrabalho(f) ? diaFoto(f) : ORIGENS[f.origem]}</small></button>`).join('')}</div>`;
+function telaGaleria() {
+  const p = projeto(filtro.projeto);
+  return `<div class="cab"><h1>Galeria</h1><button class="botao forte" data-a="add-fotos" data-p="${p?.id ?? ''}">Adicionar fotos</button></div>
+  <div class="filtros"><label class="campo"><span class="so-leitor">Pesquisar nas fotos</span><input type="search" id="busca-fotos" value="${esc(filtro.q)}" placeholder="Pesquisar: cozinha, ripado, painel de TV" autocomplete="off" enterkeyhint="search"></label>
+    <div class="troca" role="group" aria-label="Forma de ver">${[['fotos', 'Fotos'], ['projetos', 'Por projeto']].map(([k, t]) => `<button data-a="modo-fotos" data-v="${k}" aria-pressed="${filtro.modo === k}">${t}</button>`).join('')}</div>
+    ${pode('dinheiro') ? `<div class="troca" role="group" aria-label="Tipo de imagem">${[['TRABALHO', 'Trabalhos'], ['NOTA', 'Notas'], ['CONTRATO', 'Contratos'], ['', 'Todas']].map(([k, t]) => `<button data-a="tipo-fotos" data-v="${k}" aria-pressed="${filtro.tipo === k}">${t}</button>`).join('')}</div>` : ''}</div>
+  ${p ? `<p>Só fotos de <a href="#projeto/${p.id}">${esc(p.nome)}</a>. <a href="#galeria">Ver todas</a></p>` : ''}
+  <div id="achadas" class="grade">${achadas()}</div>`;
+}
+function achadas() {
+  if (!fotos) return `<p class="${erroFotos ? 'erro' : 'mudo'}">${esc(erroFotos) || 'Abrindo as fotos'}</p>`;
+  const doTipo = f => !filtro.tipo || (filtro.tipo === 'TRABALHO' ? deTrabalho(f) : f.origem === filtro.tipo);
+  const base = filtro.projeto ? fotos.filter(f => f.projetoId === filtro.projeto) : fotos, todas = procurar(base, filtro.q), l = todas.filter(doTipo), fora = todas.length - l.length;
+  const outras = filtro.q.trim() && fora ? `<p>${plural(fora, 'outra imagem combina', 'outras imagens combinam')} com a pesquisa em outro tipo. <button class="botao" data-a="tipo-fotos" data-v="">Ver todas</button></p>` : '';
+  const aviso = erroFotos ? `<p class="nota">${esc(erroFotos)}</p>` : '';
+  if (!l.length) return `${aviso}<section class="cartao vazio"><h2>${filtro.q.trim() ? 'Nenhuma foto encontrada' : 'Nenhuma foto aqui'}</h2><p>${filtro.q.trim() ? 'Tente uma palavra só, como o ambiente, o móvel ou a cor.' : 'As fotos que você guardar no aplicativo aparecem aqui.'}</p></section>${outras}`;
+  const conta = new Map(); for (const f of l) for (const m of f.marcas) conta.set(m, (conta.get(m) ?? 0) + 1);
+  const chips = [...conta].filter(([m, n]) => n < l.length || !filtro.q).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  const topo = `${aviso}${chips.length ? `<div class="chips" role="group" aria-label="Palavras mais usadas">${chips.map(([m, n]) => `<button data-a="marca-foto" data-v="${esc(m)}">${esc(m)} <span class="mudo">${n}</span></button>`).join('')}</div>` : ''}<p class="mudo" role="status">${plural(l.length, 'imagem', 'imagens')}</p>`;
+  if (filtro.modo === 'projetos') {
+    const g = new Map(); for (const f of l) { const k = f.projetoId ?? '/' + (f.trabalho ?? ''); g.set(k, [...g.get(k) ?? [], f]); }
+    return `${topo}${[...g.values()].map(x => `<section class="cartao"><div class="linha"><h2>${projeto(x[0].projetoId) ? `<a href="#projeto/${x[0].projetoId}">${esc(nomeFoto(x[0]))}</a>` : esc(nomeFoto(x[0]))}</h2><span class="mudo">${plural(x.length, 'imagem', 'imagens')}</span></div>${quadroFotos(x)}</section>`).join('')}${outras}`;
+  }
+  return `${topo}${quadroFotos(l.slice(0, filtro.max))}${l.length > filtro.max ? '<button class="botao" data-a="mais-fotos">Mostrar mais</button>' : ''}${outras}`;
+}
+app.addEventListener('input', ev => { if (ev.target.id === 'busca-fotos') { filtro.q = ev.target.value; filtro.max = 48; mostrarFotos(); } });
+function pesquisar(q) { filtro = { ...filtro, q, max: 48 }; const c = $('#busca-fotos'); if (c) { c.value = q; mostrarFotos(); } }
+function folhaFoto(f) {
+  const p = projeto(f.projetoId), l = parecidas(f, fotos.filter(deTrabalho)), item = (t, v) => v ? `<div><dt>${t}</dt><dd>${v}</dd></div>` : '';
+  abrir(nomeFoto(f), `<a href="${esc(rede.arquivo(f.arquivo))}" target="_blank" rel="noopener"><img class="foto-grande" src="${esc(rede.arquivo(f.arquivo))}" alt="${esc(altFoto(f))}"></a>
+    ${f.descricao ? `<p>${esc(f.descricao)}</p>` : ''}
+    ${f.marcas.length ? `<div class="chips" role="group" aria-label="O que aparece na foto">${f.marcas.map(m => `<button data-a="marca-foto" data-v="${esc(m)}" data-so="1">${esc(m)}</button>`).join('')}</div>` : '<p class="mudo">Esta foto ainda não tem descrição.</p>'}
+    <dl class="contas quebra">${item('Projeto', p && `<a href="#projeto/${p.id}">${esc(p.nome)}</a>`)}${item('Cliente', esc(p?.cliente))}${item('Tipo', ORIGENS[f.origem])}${item('Etapa', f.ordem && ETAPAS[f.ordem - 1][0])}${item('Anotação', esc(f.texto))}${item('Guardada em', diaFoto(f))}${item('Por', esc(f.por))}</dl>
+    <div class="acoes"><button class="botao forte" data-a="editar-foto" data-x="${esc(f.arquivo)}">Mudar informações</button>${f.origem === 'GALERIA' && pode('projetos') ? `<button class="botao ruim" data-a="apagar-foto" data-x="${f.id}">Apagar</button>` : ''}</div>
+    ${l.length ? `<h2>Fotos parecidas</h2>${quadroFotos(l)}` : ''}`);
+}
+
 // ---------- desenho ----------
-const ABAS = [['hoje', 'Hoje'], ['projetos', 'Projetos'], ['agenda', 'Agenda'], ['mes', 'Mês'], ['mais', 'Mais']];
+const ABAS = [['hoje', 'Hoje'], ['projetos', 'Projetos'], ['galeria', 'Galeria'], ['agenda', 'Agenda'], ['mes', 'Mês'], ['mais', 'Mais']];
 let telaAnterior = '';
 function desenhar() {
-  const [nome = 'hoje', arg] = location.hash.slice(1).split('/'), t = { hoje: telaHoje, projetos: telaProjetos, projeto: () => telaProjeto(arg), orcamentos: telaOrcamentos, clientes: telaClientes, materiais: telaMateriais, agenda: telaAgenda, mes: telaMes, mais: telaMais, novidades: telaNovidades, manual: telaManual }[nome || 'hoje'] ?? telaHoje;
+  const [nome = 'hoje', arg] = location.hash.slice(1).split('/'), t = { hoje: telaHoje, projetos: telaProjetos, projeto: () => telaProjeto(arg), galeria: telaGaleria, orcamentos: telaOrcamentos, clientes: telaClientes, materiais: telaMateriais, agenda: telaAgenda, mes: telaMes, mais: telaMais, novidades: telaNovidades, manual: telaManual }[nome || 'hoje'] ?? telaHoje;
   const ativa = nome === 'projeto' || !largo.matches && ['orcamentos', 'clientes', 'materiais'].includes(nome) ? 'projetos' : ['novidades', 'manual'].includes(nome) ? 'mais' : nome || 'hoje', mudou = telaAnterior !== location.hash, y = scrollY, yPainel = $('.painel')?.scrollTop ?? 0, mesa = largo.matches;
   document.body.classList.toggle('mesa', mesa); document.body.classList.toggle('curta', mesa && curta());
-  app.innerHTML = mesa ? `${lateral(ativa)}<main class="tela ${['projetos', 'projeto', 'orcamentos', 'clientes', 'materiais'].includes(nome) ? 'larga' : ''}">${t()}${rodape()}</main>` : `<header class="topo"><strong>${esc(D.config.oficina)}</strong><span class="quem">${esc(D.eu.nome)}</span><button class="icone" data-a="tema" aria-label="Trocar entre claro e escuro">${ic(document.documentElement.dataset.tema === 'escuro' ? 'sol' : 'lua')}</button></header>
+  app.innerHTML = mesa ? `${lateral(ativa)}<main class="tela ${['projetos', 'projeto', 'orcamentos', 'clientes', 'materiais', 'galeria'].includes(nome) ? 'larga' : ''}">${t()}${rodape()}</main>` : `<header class="topo"><strong>${esc(D.config.oficina)}</strong><span class="quem">${esc(D.eu.nome)}</span><button class="icone" data-a="tema" aria-label="Trocar entre claro e escuro">${ic(document.documentElement.dataset.tema === 'escuro' ? 'sol' : 'lua')}</button></header>
   <nav class="abas" aria-label="Principal">${ABAS.filter(([k]) => k !== 'mes' || D.mes).map(([k, r]) => `<a href="#${k}" ${k === ativa ? 'aria-current="page"' : ''}>${ic(k)}<span>${r}</span>${k === 'mais' && D.pendentes ? `<b aria-label="${D.pendentes} pendentes">${D.pendentes}</b>` : ''}</a>`).join('')}</nav><main class="tela">${t()}${rodape()}</main>`;
   if (!mudou) { $('main').style.animation = 'none'; scrollTo(0, y); const l = $('.painel'); if (l) l.scrollTop = yPainel; } else scrollTo(0, 0);
   telaAnterior = location.hash; app.querySelectorAll('[data-w]').forEach(i => { i.style.width = i.dataset.w + '%'; });
+  if (nome === 'galeria') buscarFotos();
   document.title = `${$('main h1')?.textContent ?? 'Oficina'} | ${D.config.oficina}`;
   if (ativa === 'mais' && nome === 'mais' && D.eu.papel === 'ADMIN' && !usuarios) rede.pedir('usuarios').then(l => { usuarios = l; if (location.hash === '#mais') desenhar(); }).catch(() => {});
 }
 for (const q of [largo, medio]) q.addEventListener('change', () => { if (D && $('main.tela')) desenhar(); });
-addEventListener('hashchange', () => { if (!D) return; fechar(); usuarios = null; desenhar(); });
+addEventListener('hashchange', () => { if (!D) return; fechar(); usuarios = null; const [t, p = ''] = location.hash.slice(1).split('/'); if (t === 'galeria') filtro = { ...filtro, projeto: p, modo: p ? 'fotos' : filtro.modo, max: 48 }; desenhar(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && D && !folha.open) carregar(); });
 
 function moldura(html) { document.body.classList.remove('mesa', 'curta'); app.innerHTML = `<div class="entrada"><p class="marca-app"><img src="/icone.svg" alt="">Marcenaria Cardoso</p>${html}${`<footer class="rodape"><p>Desenvolvido por __AUTOR__ · v${VERSAO}</p><p>© __ANO__ Marcenaria Cardoso. Todos os direitos reservados.</p></footer>`}</div>`; }
@@ -417,7 +474,7 @@ const linkCliente = p => rede.link ? rede.link(p) : `${location.origin}/p/${p.to
 const acoes = {
   fechar, tentar: carregar, modo: b => { modoEntrada = b.dataset.v; telaEntrar(); },
   tema: () => { const r = document.documentElement, t = r.dataset.tema === 'escuro' ? 'claro' : 'escuro'; r.dataset.tema = t; guardar('tema', t); desenhar(); },
-  sair: async () => { await rede.pedir('sair', {}); for (const k of Object.keys(localStorage)) if (!['tema', 'lateral', 'visao'].includes(k)) guardar(k, null); D = usuarios = null; location.hash = ''; modoEntrada = 'entrar'; await carregar(); },
+  sair: async () => { await rede.pedir('sair', {}); for (const k of Object.keys(localStorage)) if (!['tema', 'lateral', 'visao'].includes(k)) guardar(k, null); D = usuarios = fotos = null; filtro = { ...filtro, q: '', projeto: '' }; location.hash = ''; modoEntrada = 'entrar'; await carregar(); },
   mes: async b => { mesVisto = b.dataset.v; await carregar(); },
   lateral: () => { guardar('lateral', curta() ? 'aberta' : 'curta'); desenhar(); $('.lateral [data-a=lateral]').focus(); },
   visao: b => { guardar('visao', b.dataset.v); desenhar(); $(`[data-a=visao][data-v=${b.dataset.v}]`).focus(); },
@@ -456,6 +513,19 @@ const acoes = {
   'ver-cliente': async b => { const p = projeto(b.dataset.p), d = await rede.pedir('publico/' + p.token); abrir('Como o cliente vê', telaCliente(d, f => rede.arquivo(f))); },
   mostrar: b => enviar(`registros/${b.dataset.x}/cliente`, { cliente: !!b.dataset.v }, b.dataset.v ? 'O cliente já pode ver' : 'Foto escondida'),
   'apagar-registro': async b => { if (await perguntar('Apagar este registro?', 'A anotação, a foto e o áudio somem do projeto.', 'Apagar', true)) await enviar(`registros/${b.dataset.x}/apagar`, {}, 'Registro apagado'); },
+  foto: b => { const f = fotos?.find(x => x.arquivo === b.dataset.x); if (f) folhaFoto(f); },
+  'modo-fotos': b => { filtro.modo = b.dataset.v; desenhar(); $(`[data-a=modo-fotos][data-v=${b.dataset.v}]`).focus(); },
+  'tipo-fotos': b => { filtro = { ...filtro, tipo: b.dataset.v, max: 48 }; desenhar(); $(`.troca [data-a=tipo-fotos][data-v="${b.dataset.v}"]`).focus(); },
+  'marca-foto': b => { fechar(); pesquisar(b.dataset.so || !filtro.q.trim() ? b.dataset.v : `${filtro.q.trim()} ${b.dataset.v}`); scrollTo(0, 0); },
+  'mais-fotos': () => { filtro.max += 48; mostrarFotos(); },
+  'editar-foto': b => { const f = fotos.find(x => x.arquivo === b.dataset.x); abrir('Informações da foto', `<form>${campo('descricao', 'Descrição', { tipo: 'area', valor: f.descricao, extra: 'maxlength="500"' })}${campo('marcas', 'O que aparece na foto', { tipo: 'area', valor: f.marcas.join(', '), dica: 'Separe com vírgulas: ambiente, móvel, material, cor.', extra: 'maxlength="1300"' })}${pe('Salvar')}</form>`, { enviar: v => enviar('imagens', { arquivo: f.arquivo, descricao: v.descricao, marcas: v.marcas }, 'Informações salvas') }); },
+  'apagar-foto': async b => { if (await perguntar('Apagar esta foto?', 'Ela sai da galeria.', 'Apagar', true)) { await enviar(`galeria/${b.dataset.x}/apagar`, {}, 'Foto apagada'); fechar(); } },
+  'add-fotos': b => abrir('Adicionar fotos', `<form><label class="campo">Fotos<input type="file" name="arquivos" accept="image/*" multiple required><small>Até 30 por vez.</small></label>${escolha('projetoId', 'Projeto', { '': 'Nenhum, é um trabalho antigo', ...Object.fromEntries(D.projetos.map(x => [x.id, x.nome])) }, b.dataset.p)}${campo('trabalho', 'Nome do trabalho antigo (opcional)', { dica: 'Junta as fotos do mesmo trabalho. Só vale sem projeto.', extra: 'maxlength="60" placeholder="Cozinha com ilha"' })}${pe('Guardar fotos')}</form>`, { enviar: async v => {
+    if (v.arquivos.length > 30) throw new Erro('Envie até 30 fotos por vez.');
+    const ids = [], bt = $('[type=submit]', folha);
+    try { for (const f of v.arquivos) { bt.textContent = `Enviando ${ids.length + 1} de ${v.arquivos.length}`; ids.push(await subirFoto(f)); } return await enviar('galeria', { arquivos: ids, projetoId: v.projetoId, trabalho: v.trabalho }, 'Fotos guardadas'); }
+    finally { bt.textContent = 'Guardar fotos'; }
+  } }),
   reportar: () => abrir('Erro ou sugestão', `<form>${campo('texto', 'O que aconteceu, ou o que pode melhorar', { tipo: 'area', extra: 'required maxlength="1000"' })}${pe('Enviar')}</form>`, { rascunho: 'reporte', enviar: v => enviar('reportes', v, 'Enviado ao administrador') }),
   'trocar-senha': () => abrir('Trocar senha', `<form>${camposSenha}${pe('Salvar a senha')}</form>`, { enviar: async v => { await rede.pedir('senha', v); avisar('Senha trocada. Os outros aparelhos foram desconectados.'); } }),
   ajustes: () => { const c = D.config, dl = { 0: 'Nenhum', 1: 'Segunda', 2: 'Terça', 3: 'Quarta', 4: 'Quinta', 5: 'Sexta' }; abrir('Ajustes da oficina', `<form>${campo('oficina', 'Nome da oficina', { valor: c.oficina, extra: 'required maxlength="60"' })}${campo('whatsapp', 'WhatsApp da oficina', { tipo: 'tel', valor: c.whatsapp, dica: 'Com 55 e DDD. Aparece na página do cliente.' })}${campo('meta', 'Meta de recebimento no mês', { tipo: 'dinheiro', valor: c.meta })}${campo('custoMensal', 'Retirada combinada para a casa, por mês', { tipo: 'dinheiro', valor: c.custoMensal })}${campo('caixaInicial', 'Dinheiro em caixa ao começar a usar', { tipo: 'dinheiro', valor: c.caixaInicial })}${campo('alertaMei', 'Avisar quando o ano chegar a', { tipo: 'dinheiro', valor: c.alertaMei })}<div class="dupla">${campo('anteriorAno', 'Recebido antes do aplicativo, no ano', { tipo: 'number', valor: c.anteriorAno })}${campo('anteriorValor', 'Valor', { tipo: 'dinheiro', valor: c.anteriorValor })}</div>${escolha('diaLivre', 'Dia da semana sem produção', dl, c.diaLivre)}<p class="mudo">Serve para visitas, consertos e imprevistos. Vale para os projetos criados daqui em diante.</p>${pe('Salvar ajustes')}</form>`, { enviar: v => enviar('config', { ...v, diaLivre: Number(v.diaLivre) }, 'Ajustes salvos') }); },

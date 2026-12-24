@@ -67,6 +67,9 @@ main.tela > * { min-width: 0; }
 .barra { height: 12px; border-radius: 6px; background: var(--linha); overflow: hidden; } .barra i { display: block; height: 100%; width: 0; background: var(--destaque); } .barra.alerta i { background: var(--alerta); }
 .dia { display: grid; grid-template-columns: 74px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--linha); } .dia:first-of-type { border-top: 0; } .dia time { font-weight: 700; } .dia time small { display: block; font-weight: 400; color: var(--mudo); } .dia.hoje time { color: var(--destaque); } .dia ul { list-style: none; padding: 0; display: grid; gap: 8px; } .dia li { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } .fotos img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 10px; display: block; } .fotos figcaption { font-size: .85rem; color: var(--mudo); padding-top: 4px; }
+.fotos button { display: grid; align-content: start; text-align: left; padding: 0; border-radius: 10px; min-width: 0; } .fotos button span { font-weight: 600; font-size: .88rem; padding-top: 5px; } .fotos button small { color: var(--mudo); } .foto-grande { width: 100%; max-height: 60dvh; object-fit: contain; border-radius: 10px; display: block; background: var(--fundo); }
+.filtros { display: flex; flex-wrap: wrap; gap: 10px; } .filtros .campo { flex: 1 1 100%; } .chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips button { min-height: 40px; padding: 4px 13px; border-radius: 9px; background: var(--suave); font-size: .9rem; font-weight: 550; }
+body:not(.mesa) #achadas > .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 3px 16px; scrollbar-width: none; } body:not(.mesa) #achadas > .chips button { flex: none; }
 .registro { display: grid; gap: 8px; padding: 14px 0; border-top: 1px solid var(--linha); } .registro:first-of-type { border-top: 0; }
 
 form { display: grid; gap: 14px; } .campo { display: grid; gap: 6px; font-weight: 600; font-size: .92rem; } .campo small { font-weight: 400; color: var(--mudo); }
@@ -110,7 +113,7 @@ tr[data-a] { cursor: pointer; } tr[data-a]:hover { background: var(--suave); } t
 .mesa { --lado: 256px; --raio: 10px; font-size: 14px; } .mesa.curta { --lado: 60px; } .mesa #semrede { display: none; } .mesa #aviso { bottom: 28px; }
 .mesa h1 { font-size: 1.375rem; } .mesa h2 { font-size: .94rem; } .mesa svg.ic { width: 18px; height: 18px; } .mesa .cartao { padding: 16px; } .mesa .tarefa { padding: 24px; } .mesa .nota { padding: 9px 14px; border-radius: 8px; } .mesa .etiqueta { font-size: .78rem; padding: 1px 8px; border-radius: 6px; }
 .mesa .botao.grande { font-size: 1rem; } .mesa .cab .acoes > .botao { flex: none; }
-.mesa .registro .acoes > .botao { flex: none; } .mesa .cartao > .botao { justify-self: start; }
+.mesa .registro .acoes > .botao { flex: none; } .mesa .cartao > .botao, .mesa #achadas > .botao { justify-self: start; } .mesa .filtros .campo { flex: 1 1 320px; } .mesa #achadas > .fotos { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
 .mesa main.tela { margin: 0 0 0 var(--lado); max-width: calc(1120px + 64px); padding: 24px 32px 32px; } .mesa main.larga { max-width: 1680px; }
 .lateral { position: fixed; inset: 0 auto 0 0; z-index: 6; width: var(--lado); display: flex; flex-direction: column; gap: 14px; padding: 14px 10px 12px; padding-left: max(10px, env(safe-area-inset-left)); background: var(--cartao); border-right: 1px solid var(--linha); overflow-y: auto; }
 .lateral .logo { display: flex; align-items: center; gap: 10px; padding-left: 6px; } .lateral .logo img { width: 28px; border-radius: 7px; } .lateral .logo strong { flex: 1; letter-spacing: -.01em; white-space: nowrap; } .lateral .icone { width: 36px; height: 36px; border-radius: 8px; color: var(--mudo); }
@@ -139,6 +142,7 @@ tr[data-a] { cursor: pointer; } tr[data-a]:hover { background: var(--suave); } t
 /* Com mouse os controles encolhem; no tablet continuam do tamanho do dedo. */
 @media (pointer: fine) {
   .mesa .botao { min-height: 34px; padding: 6px 12px; border-radius: 8px; } .mesa .botao.grande { min-height: 44px; padding: 8px 18px; } .mesa .icone { width: 32px; height: 32px; border-radius: 8px; }
+  .mesa .chips button { min-height: 30px; padding: 2px 10px; }
   .mesa .campo input:not([type=checkbox]), .mesa .campo select, .mesa .campo textarea { min-height: 38px; padding: 7px 10px; font-size: 14px; border-radius: 8px; border-width: 1px; } .mesa .cal-abrir { min-height: 38px; padding: 7px 10px; font-size: 14px; border-radius: 8px; border-width: 1px; } .mesa .cal-dias button { min-height: 36px; } .mesa .rodape button { min-height: 32px; }
 }
 @media (pointer: coarse) { .lateral nav a, .lateral footer button, .troca button { min-height: 44px; } .mesa .campo input, .mesa .campo select, .mesa .campo textarea { font-size: 16px; } }
