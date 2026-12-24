@@ -14,6 +14,8 @@ export const dia = d => `${Number(d.slice(8))} ${M[d.slice(5, 7) - 1]}`;
 export const dias = (a, b) => a === b ? dia(a) : a.slice(0, 7) === b.slice(0, 7) ? `${Number(a.slice(8))} a ${dia(b)}` : `${dia(a)} a ${dia(b)}`;
 export const maisDias = (d, q) => new Date(Date.parse(d + 'T00:00:00Z') + q * 864e5).toISOString().slice(0, 10);
 export const quando = iso => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)).replace('.', '');
+/** O dia, em São Paulo, de um instante gravado. */
+export const diaSP = iso => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(iso));
 export const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 /** Linha de progresso: um trecho por etapa. As feitas ficam preenchidas; a atual, contornada. */

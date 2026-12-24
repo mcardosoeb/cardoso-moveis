@@ -24,6 +24,8 @@ export function abrirBanco(pasta) {
 
   // Contratos guardados existem desde a 1.2.0.
   for (const p of estado.projetos) p.contratos ??= [];
+  // Medidas e peças existem desde a 1.3.0.
+  for (const p of estado.projetos) p.pecas ??= [];
 
   function gravar(novo, dia) {
     const copia = join(pasta, 'copias', `${dia}.json`);

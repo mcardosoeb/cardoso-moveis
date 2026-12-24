@@ -24,3 +24,5 @@ Aplicativo de gestão da marcenaria. Interface e textos em português do Brasil,
 - Página do cliente na primeira versão. Fora dela: nota fiscal, plano de corte, estoque e cobrança automática.
 - Contrato guardado (`contratos` no projeto, arquivo com letra `d`) só abre para quem tem a permissão `dinheiro`; nunca vai para a página do cliente.
 - Recebimento tem valor livre (`recebimentos` no projeto) e abate as parcelas na ordem; `pagoEm` da parcela é calculado, nunca gravado.
+- Duas interfaces no mesmo `public/app.js` (corte em 768 px, `largo`): o celular fica como está; o computador usa menu lateral, tabelas e projeto em 12 colunas, com estilos na classe `mesa`. Mudou uma tela, confira as duas.
+- Medidas e peças (`pecas` no projeto, milímetros) são só anotação, não plano de corte, e nunca vão para a página do cliente. Materiais é a lista de compras lançadas, não estoque.
