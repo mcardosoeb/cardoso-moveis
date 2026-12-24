@@ -1,4 +1,4 @@
-# Oficina Cardoso
+# Marcenaria Cardoso
 
 Aplicativo de gestão da marcenaria. Interface e textos em português do Brasil, frases curtas.
 

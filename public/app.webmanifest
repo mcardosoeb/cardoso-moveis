@@ -1,2 +1,2 @@
-{ "name": "Oficina Cardoso", "short_name": "Oficina", "lang": "pt-BR", "start_url": "/", "display": "standalone", "background_color": "#EDF1F2", "theme_color": "#0E5E6F",
+{ "name": "Marcenaria Cardoso", "short_name": "Marcenaria", "lang": "pt-BR", "start_url": "/", "display": "standalone", "background_color": "#EDF1F2", "theme_color": "#0E5E6F",
   "icons": [ { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml" } ] }

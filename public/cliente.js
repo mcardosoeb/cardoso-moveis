@@ -1,7 +1,7 @@
 import { telaCliente } from '/cliente-tela.js';
 import { esc } from '/util.js';
 const app = document.getElementById('app'), token = location.pathname.split('/')[2], api = '/api/publico/' + token;
-const rodape = '<footer class="rodape"><p>Desenvolvido por __AUTOR__ · v__VERSAO__</p><p>© __ANO__ Móveis Cardoso. Todos os direitos reservados.</p></footer>';
+const rodape = '<footer class="rodape"><p>Desenvolvido por __AUTOR__ · v__VERSAO__</p><p>© __ANO__ Marcenaria Cardoso. Todos os direitos reservados.</p></footer>';
 async function abrir() {
   try {
     const r = await fetch(api), d = await r.json();

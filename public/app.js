@@ -11,7 +11,7 @@ const ETAPAS = [
 ];
 const TIPOS = { MEDICAO: 'Medição', ENTREGA: 'Entrega', PEDRA: 'Pedra', DIARIA: 'Diária fora', FOLGA: 'Folga', OUTRO: 'Outro' };
 const GASTOS = { MATERIAL: 'Material', TRANSPORTE: 'Transporte', OFICINA: 'Gasto da oficina', RETIRADA: 'Retirada para a casa', IMPOSTO: 'Imposto', OUTRO: 'Outro' };
-const NOVIDADES = [['1.0.0', 'Primeira versão', ['Tarefa do dia em uma tela só', 'Onde parei, com foto e áudio', 'Nove etapas com datas calculadas em dias úteis', 'Aviso antes de começar dois projetos no corte', 'Agenda com a próxima data livre', 'Dinheiro por projeto e fechamento do mês', 'Página para o cliente acompanhar']]];
+const NOVIDADES = [['1.0.1', 'Nome novo', ['O aplicativo agora se chama Marcenaria Cardoso']], ['1.0.0', 'Primeira versão', ['Tarefa do dia em uma tela só', 'Onde parei, com foto e áudio', 'Nove etapas com datas calculadas em dias úteis', 'Aviso antes de começar dois projetos no corte', 'Agenda com a próxima data livre', 'Dinheiro por projeto e fechamento do mês', 'Página para o cliente acompanhar']]];
 const IC = {
   hoje: '<path d="M4 7.5h16M8 3v4M16 3v4M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8.5 14l2.5 2.5 4.5-5"/>', projetos: '<path d="M4 4h16v16H4zM4 10h16M12 10v10M9.5 14v2M14.5 14v2"/>',
   agenda: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', mes: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', mais: '<path d="M4 7h16M4 12h16M4 17h16"/>',
@@ -138,7 +138,7 @@ const projeto = id => D.projetos.find(p => p.id === id);
 const etapaAtual = p => p.etapas.find(e => e.id === p.etapaAtual);
 const trenaDe = p => trena(p.etapas.map(e => ({ feita: e.concluidaEm })), p.etapas.findIndex(e => e.id === p.etapaAtual));
 const midia = r => `${r.foto ? `<a href="${esc(rede.arquivo(r.foto))}" target="_blank" rel="noopener"><img class="miniatura" src="${esc(rede.arquivo(r.foto))}" alt="Foto de ${esc(r.por)}" loading="lazy"></a>` : ''}${r.audio ? `<audio controls preload="none" src="${esc(rede.arquivo(r.audio))}"></audio>` : ''}`;
-const rodape = () => `<footer class="rodape"><button data-a="reportar">Reporte um erro ou sugestão</button><p>Desenvolvido por __AUTOR__ · v${VERSAO}</p><p>© __ANO__ Móveis Cardoso. Todos os direitos reservados.</p></footer>`;
+const rodape = () => `<footer class="rodape"><button data-a="reportar">Reporte um erro ou sugestão</button><p>Desenvolvido por __AUTOR__ · v${VERSAO}</p><p>© __ANO__ Marcenaria Cardoso. Todos os direitos reservados.</p></footer>`;
 const situacao = p => p.status === 'CONCLUIDO' ? '<span class="etiqueta bom">Concluído</span>' : p.status === 'CANCELADO' ? '<span class="etiqueta">Cancelado</span>' : p.atrasada ? '<span class="etiqueta ruim">Atrasado</span>' : p.passouPrazo ? '<span class="etiqueta alerta">Passa do prazo</span>' : '<span class="etiqueta">No prazo</span>';
 
 function telaHoje() {
@@ -236,7 +236,7 @@ function desenhar() {
 addEventListener('hashchange', () => { if (!D) return; fechar(); usuarios = null; desenhar(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && D && !folha.open) carregar(); });
 
-function moldura(html) { app.innerHTML = `<div class="entrada"><p class="marca-app"><img src="/icone.svg" alt="">Oficina Cardoso</p>${html}${`<footer class="rodape"><p>Desenvolvido por __AUTOR__ · v${VERSAO}</p><p>© __ANO__ Móveis Cardoso. Todos os direitos reservados.</p></footer>`}</div>`; }
+function moldura(html) { app.innerHTML = `<div class="entrada"><p class="marca-app"><img src="/icone.svg" alt="">Marcenaria Cardoso</p>${html}${`<footer class="rodape"><p>Desenvolvido por __AUTOR__ · v${VERSAO}</p><p>© __ANO__ Marcenaria Cardoso. Todos os direitos reservados.</p></footer>`}</div>`; }
 function formEntrada(f) { const form = $('form', app); form.onsubmit = async ev => { ev.preventDefault(); const b = $('[type=submit]', form); b.disabled = true; $('.erro', form).textContent = ''; try { await f(Object.fromEntries(new FormData(form))); } catch (e) { const x = $('.erro', form); if (x) x.textContent = e.message; } finally { b.disabled = false; } }; }
 function telaEntrar(nota = '') {
   const m = modoEntrada, email = campo('email', 'E-mail', { tipo: 'email', extra: 'required autocomplete="username"' }), senha = a => campo('senha', 'Senha', { tipo: 'password', dica: a === 'new-password' ? 'Pelo menos 8 caracteres' : '', extra: `required autocomplete="${a}"` });

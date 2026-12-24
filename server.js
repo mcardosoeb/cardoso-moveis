@@ -136,7 +136,7 @@ export async function criarServidor({ pasta, admin, demo = false, proxy = false,
         const ym = url.searchParams.get('mes'); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym ?? '')) throw new Falha(400, 'Mês inválido.');
         const c = v => { v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replaceAll('"', '""')}"`; };
         const l = mes(banco.ler(), ym, hoje()).lancamentos.map(x => [c(x.data.split('-').reverse().join('/')), c(x.tipo), c(x.nome), c(x.projeto), (x.valor / 100).toFixed(2).replace('.', ',')].join(';'));
-        res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="oficina-${ym}.csv"`, 'Cache-Control': 'no-store' });
+        res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="marcenaria-${ym}.csv"`, 'Cache-Control': 'no-store' });
         return res.end('\ufeff' + ['Data;Tipo;Descrição;Projeto;Valor', ...l].join('\r\n'));
       }
       throw new Falha(404, 'Endereço não encontrado.');
@@ -174,6 +174,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (producao && !env.DATA_DIR && !env.RAILWAY_VOLUME_MOUNT_PATH) { console.error('Falta o volume: defina DATA_DIR. Sem ele, os dados somem a cada publicação.'); process.exit(1); }
   const s = await criarServidor({ pasta, admin, demo, proxy: !!env.RAILWAY_ENVIRONMENT_ID || env.PROXY === '1', seguro: producao, autor: env.RODAPE_AUTOR || 'Cardoso' });
   const porta = Number(env.PORT) || 3000;
-  s.listen(porta, () => console.log(`Oficina Cardoso ${VERSAO} na porta ${porta}`));
+  s.listen(porta, () => console.log(`Marcenaria Cardoso ${VERSAO} na porta ${porta}`));
   process.on('SIGTERM', () => { s.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); });
 }

@@ -1,4 +1,4 @@
-# Oficina Cardoso
+# Marcenaria Cardoso
 
 Aplicativo web para marcenaria sob medida: a tarefa do dia, as nove etapas de cada projeto, a agenda, o dinheiro e uma página para o cliente acompanhar.
 

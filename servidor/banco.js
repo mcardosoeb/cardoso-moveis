@@ -10,6 +10,11 @@ export function abrirBanco(pasta) {
   // Se o arquivo existir e estiver estragado, o erro sobe: melhor parar do que começar vazio por cima.
   let estado = existsSync(arq) ? { ...estadoNovo(), ...JSON.parse(readFileSync(arq, 'utf8')) } : estadoNovo();
   estado.config = { ...CONFIG, ...estado.config };
+  // Troca única do nome antigo. A marca impede desfazer um nome escolhido depois em Ajustes.
+  if (!estado.nomeRevisto) {
+    if (estado.config.oficina === 'Móveis Cardoso') estado.config.oficina = CONFIG.oficina;
+    estado.nomeRevisto = true;
+  }
 
   function gravar(novo, dia) {
     const copia = join(pasta, 'copias', `${dia}.json`);
