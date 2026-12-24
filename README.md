@@ -28,10 +28,11 @@ Cada envio para `main` publica de novo. Use sempre **uma** réplica: os dados fi
 
 ## Descrever as fotos da galeria
 
-Com `CHAVE_FOTOS` definida, um pedido com `Authorization: Bearer <chave>` alcança só as fotos de trabalho que ainda não têm descrição nem palavras de busca:
+Com `CHAVE_FOTOS` definida, um pedido com `Authorization: Bearer <chave>` guarda fotos novas e alcança só as fotos de trabalho que ainda não têm descrição nem palavras de busca:
 
 - `GET /api/descrever`: `{ "faltam": ["f....jpg"] }`
 - `GET /api/descrever/<arquivo>`: a foto
+- `POST /api/descrever/nova?trabalho=<nome>`, com a foto no corpo: guarda na galeria e devolve `{ "arquivo" }`. A mesma foto duas vezes responde 409
 - `POST /api/descrever`: `{ "arquivo", "descricao", "marcas": ["cozinha", "painel ripado"] }`
 
 Uma foto já descrita nunca é alterada por aqui, e notas e contratos não aparecem. Para refazer uma, apague as informações dela na galeria.
