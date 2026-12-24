@@ -175,3 +175,12 @@ test('lista de materiais só para quem vê o dinheiro', () => {
   faz(st, 'gastos', { descricao: 'Chapa', categoria: 'MATERIAL', valor: 100, data: h }); faz(st, 'gastos', { descricao: 'Frete', categoria: 'TRANSPORTE', valor: 100, data: h });
   assert.deepEqual(visao(st, admin, h).materiais.map(g => g.descricao), ['Chapa']); assert.equal(visao(st, marc, h).materiais, null);
 });
+test('ocupação mostra os dias de cada projeto e bate com o cálculo da entrega', () => {
+  const st = estadoNovo(), h = '2027-03-01', p = criar(st), v = visao(st, marc, h);
+  const dias = o => v.ocupacao.find(x => x.projetoId === p.id && x.ordem === o)?.dias;
+  assert.deepEqual(dias(2), ['2027-03-01', '2027-03-02']); assert.deepEqual(dias(7), ['2027-03-17', '2027-03-18', '2027-03-19']); assert.equal(dias(9), undefined);
+  const s = simular(st, { ...cozinha, inicio: h }, h); assert.equal(s.corte, '2027-03-22');
+  assert.ok(!v.ocupacao.some(x => x.ordem >= 4 && x.ordem <= 7 && x.dias.includes(s.corte)));
+  assert.deepEqual(visao(st, marc, '2027-03-06').ocupacao.find(x => x.ordem === 2).dias, ['2027-03-08']); // atrasada: passa para o próximo dia útil
+  faz(st, `projetos/${p.id}/status`, { status: 'CANCELADO' }); assert.deepEqual(visao(st, admin, h).ocupacao, []);
+});

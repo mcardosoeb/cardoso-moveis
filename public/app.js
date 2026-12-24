@@ -12,7 +12,7 @@ const ETAPAS = [
 const TIPOS = { MEDICAO: 'Medição', ENTREGA: 'Entrega', PEDRA: 'Pedra', DIARIA: 'Diária fora', FOLGA: 'Folga', OUTRO: 'Outro' };
 const FORMAS = { PIX: 'Pix', DINHEIRO: 'Dinheiro', CARTAO: 'Cartão', TRANSFERENCIA: 'Transferência', OUTRO: 'Outra' };
 const GASTOS = { MATERIAL: 'Material', TRANSPORTE: 'Transporte', OFICINA: 'Gasto da oficina', RETIRADA: 'Retirada para a casa', IMPOSTO: 'Imposto', OUTRO: 'Outro' };
-const NOVIDADES = [['1.3.0', 'Tela própria para o computador', ['No computador, menu na lateral, que pode ser recolhido', 'Projetos em lista ou em colunas, por etapa', 'Projeto em duas áreas, com o dinheiro, o cliente e o histórico sempre à vista', 'Telas de orçamentos, clientes e materiais', 'Medidas e peças anotadas no projeto, também pelo celular']], ['1.2.0', 'Contrato guardado no projeto', ['Enviar o contrato assinado, em PDF ou em fotos, e abrir quando precisar', 'Só quem vê o dinheiro abre o contrato', 'Linha de progresso mais limpa, com o número da etapa']], ['1.1.0', 'Recebimentos e observações', ['Lançar recebimento, no projeto e no Mês: qualquer valor, com data, forma e observação', 'Um pagamento parcial abate as parcelas na ordem do contrato', 'Observação e foto ao concluir uma etapa']], ['1.0.1', 'Nome novo', ['O aplicativo agora se chama Marcenaria Cardoso']], ['1.0.0', 'Primeira versão', ['Tarefa do dia em uma tela só', 'Onde parei, com foto e áudio', 'Nove etapas com datas calculadas em dias úteis', 'Aviso antes de começar dois projetos no corte', 'Agenda com a próxima data livre', 'Dinheiro por projeto e fechamento do mês', 'Página para o cliente acompanhar']]];
+const NOVIDADES = [['1.4.0', 'Calendário com os serviços em andamento', ['Ao criar um projeto, o calendário mostra os dias em que a oficina já está ocupada', 'Toque em um dia para ver qual serviço está nele', 'A previsão de corte e de entrega aparece antes de criar o projeto']], ['1.3.0', 'Tela própria para o computador', ['No computador, menu na lateral, que pode ser recolhido', 'Projetos em lista ou em colunas, por etapa', 'Projeto em duas áreas, com o dinheiro, o cliente e o histórico sempre à vista', 'Telas de orçamentos, clientes e materiais', 'Medidas e peças anotadas no projeto, também pelo celular']], ['1.2.0', 'Contrato guardado no projeto', ['Enviar o contrato assinado, em PDF ou em fotos, e abrir quando precisar', 'Só quem vê o dinheiro abre o contrato', 'Linha de progresso mais limpa, com o número da etapa']], ['1.1.0', 'Recebimentos e observações', ['Lançar recebimento, no projeto e no Mês: qualquer valor, com data, forma e observação', 'Um pagamento parcial abate as parcelas na ordem do contrato', 'Observação e foto ao concluir uma etapa']], ['1.0.1', 'Nome novo', ['O aplicativo agora se chama Marcenaria Cardoso']], ['1.0.0', 'Primeira versão', ['Tarefa do dia em uma tela só', 'Onde parei, com foto e áudio', 'Nove etapas com datas calculadas em dias úteis', 'Aviso antes de começar dois projetos no corte', 'Agenda com a próxima data livre', 'Dinheiro por projeto e fechamento do mês', 'Página para o cliente acompanhar']]];
 const IC = {
   orcamentos: '<path d="M6 3h9l4 4v14H6zM14.5 3v5H19M9 12h7M9 16h5"/>', clientes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.1.8 3.5 2.7 3.5 5.4"/>', materiais: '<path d="M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/>',
   lateral: '<path d="M4 4.5h16v15H4zM9.5 4.5v15"/>', editar: '<path d="M4 20l1-4L16.5 4.5l3 3L8 19z"/>',
@@ -104,6 +104,66 @@ const campo = (nome, rot, { tipo = 'text', valor = '', dica = '', extra = '' } =
 const escolha = (nome, rot, ops, v = '') => `<label class="campo">${rot}<select name="${nome}">${Object.entries(ops).map(([k, t]) => `<option value="${esc(k)}" ${k === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 const marca = (nome, rot, v) => `<label class="marca"><input type="checkbox" name="${nome}" ${v ? 'checked' : ''}><span>${rot}</span></label>`;
 const pe = t => `<p class="erro" role="alert"></p><button class="botao forte cheio grande" type="submit">${t}</button>`;
+
+// ---------- calendário do novo projeto ----------
+const campoCalendario = (nome, rot, valor) => `<div class="campo" id="calendario"><span id="cal-rot">${rot}</span><input type="hidden" name="${nome}" value="${valor}">
+  <button type="button" class="cal-abrir" aria-labelledby="cal-rot cal-data" aria-expanded="false" aria-controls="cal-mes"><span id="cal-data"></span>${ic('hoje')}</button>
+  <div id="cal-mes" hidden></div><p id="cal-previsao" class="mudo" role="status"></p></div>`;
+/** Mostra os dias já tomados pelos projetos abertos e calcula a entrega para o dia escolhido. */
+function ligarCalendario(form) {
+  const raiz = $('#calendario', form), campoData = $('input', raiz), botao = $('.cal-abrir', raiz), quadro = $('#cal-mes', raiz), previsao = $('#cal-previsao', raiz);
+  const servicos = new Map();
+  for (const { projetoId, ordem, dias } of D.ocupacao ?? []) for (const d of dias) servicos.set(d, [...servicos.get(d) ?? [], { p: projeto(projetoId), ordem, oficina: ordem >= 4 && ordem <= 7 }]);
+  const nomeDia = d => `${semana(d)}, ${dia(d)} de ${d.slice(0, 4)}`, etapaDe = x => `${x.p.nome} (${ETAPAS[x.ordem - 1][0].toLowerCase()})`;
+  let mesAberto = campoData.value.slice(0, 7), pedido = 0, espera;
+
+  const celula = d => {
+    const l = servicos.get(d) ?? [], oficina = l.some(x => x.oficina), fechado = D.semProducao.includes(d), v = d === campoData.value;
+    return `<button type="button" data-dia="${d}" tabindex="${v ? 0 : -1}" aria-pressed="${v}" ${d === D.hoje ? 'aria-current="date"' : ''} class="${oficina ? 'ocupado' : l.length ? 'outra' : ''} ${fechado ? 'fechado' : ''}" aria-label="${esc([nomeDia(d), fechado && 'sem produção', ...l.map(etapaDe)].filter(Boolean).join(', '))}">${Number(d.slice(8))}</button>`;
+  };
+  const desenharMes = () => {
+    const primeiro = mesAberto + '-01', vazias = new Date(primeiro + 'T00:00:00Z').getUTCDay(), l = [];
+    for (let d = primeiro; d.startsWith(mesAberto); d = maisDias(d, 1)) l.push(d);
+    const linhas = D.projetos.map(p => {
+      const de = oficina => l.filter(d => servicos.get(d)?.some(x => x.p === p && x.oficina === oficina)), a = de(true), b = de(false);
+      return a.length || b.length ? `<li><strong>${esc(p.nome)}</strong><span>${[a.length && `oficina, ${dias(a[0], a.at(-1))}`, b.length && `outras etapas, ${dias(b[0], b.at(-1))}`].filter(Boolean).join('; ')}</span></li>` : '';
+    }).join('');
+    quadro.innerHTML = `<div class="cal-topo"><button type="button" class="icone" data-mes="-1" aria-label="Mês anterior">${ic('voltar')}</button><strong aria-live="polite">${mesTexto(mesAberto)}</strong><button type="button" class="icone vira" data-mes="1" aria-label="Próximo mês">${ic('voltar')}</button></div>
+      <div class="cal-dias" role="group" aria-label="Dias de ${mesTexto(mesAberto)}">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(x => `<span aria-hidden="true">${x}</span>`).join('')}${'<i></i>'.repeat(vazias)}${l.map(celula).join('')}</div>
+      <p class="cal-legenda"><span class="ocupado">Oficina ocupada</span><span class="outra">Medição, compra ou acabamento</span></p>
+      ${linhas ? `<ul class="cal-servicos">${linhas}</ul>` : '<p class="mudo">Nenhum serviço marcado neste mês.</p>'}`;
+    if (!$('[tabindex="0"]', quadro)) $('[data-dia]', quadro).tabIndex = 0;
+  };
+  const prever = async () => {
+    const n = ++pedido, l = servicos.get(campoData.value) ?? [], nesteDia = l.length ? `Já em andamento neste dia: ${new Intl.ListFormat('pt-BR').format(new Set(l.map(x => x.p.nome)))}.` : '';
+    const corpo = { inicio: campoData.value, ...Object.fromEntries(['medicao', 'compra', 'producao', 'instalacao'].map(k => [k, Number(form.elements[k].value)])) };
+    let conta = '';
+    try { const r = await rede.pedir('simular', corpo); conta = `Corte a partir de ${dia(r.corte)} e entrega em ${dia(r.entrega)}, sem usar os dias ocupados da oficina. `; } catch { /* sem previsão: internet fora ou dias incompletos */ }
+    if (n === pedido) previsao.textContent = conta + nesteDia;
+  };
+  const mostrar = aberto => { quadro.hidden = !aberto; botao.setAttribute('aria-expanded', aberto); if (aberto) { mesAberto = campoData.value.slice(0, 7); desenharMes(); } };
+  const escolher = d => {
+    campoData.value = d; mesAberto = d.slice(0, 7); $('#cal-data', raiz).textContent = nomeDia(d); desenharMes();
+    campoData.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  botao.onclick = () => mostrar(quadro.hidden);
+  quadro.onclick = ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.dia) { escolher(b.dataset.dia); $('[aria-pressed=true]', quadro).focus(); return; }
+    mesAberto = outroMes(mesAberto, Number(b.dataset.mes)); desenharMes(); $(`[data-mes="${b.dataset.mes}"]`, quadro).focus();
+  };
+  raiz.onkeydown = ev => {
+    if (ev.key === 'Escape' && !quadro.hidden) { ev.preventDefault(); mostrar(false); botao.focus(); return; }
+    const q = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[ev.key], atual = ev.target.dataset.dia;
+    if (!q || !atual) return;
+    ev.preventDefault(); const d = maisDias(atual, q);
+    if (!d.startsWith(mesAberto)) { mesAberto = d.slice(0, 7); desenharMes(); }
+    for (const b of quadro.querySelectorAll('[data-dia]')) b.tabIndex = b.dataset.dia === d ? 0 : -1;
+    $(`[data-dia="${d}"]`, quadro).focus();
+  };
+  form.addEventListener('input', ev => { if (['inicio', 'medicao', 'compra', 'producao', 'instalacao'].includes(ev.target.name)) { clearTimeout(espera); espera = setTimeout(prever, 250); } });
+  $('#cal-data', raiz).textContent = nomeDia(campoData.value); prever();
+}
 
 // ---------- fotos e áudio ----------
 async function reduzir(arq, lado = 1600) {
@@ -319,7 +379,7 @@ function telaMais() {
 }
 const telaNovidades = () => `<h1>Novidades</h1>${NOVIDADES.map(([v, t, l]) => `<section class="cartao manual"><h2>v${v}: ${t}</h2><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}`;
 const telaManual = () => `<h1>Como usar</h1><section class="cartao manual"><h2>Para quem está na oficina</h2><ol><li>Abra em Hoje. A tarefa do dia aparece em letras grandes.</li><li>Toque em Começar quando for trabalhar nela.</li><li>Vai parar no meio? Toque em Onde parei e deixe foto, áudio ou uma frase com a próxima coisa a fazer.</li><li>Acabou? Toque em Terminei esta etapa e, se quiser, deixe uma observação e uma foto. A próxima aparece sozinha.</li></ol></section>
-  <section class="cartao manual"><h2>Para quem cuida da agenda</h2><ol><li>Antes de prometer um prazo, use Agenda, Quando posso entregar?</li><li>Crie o projeto com o valor e os dias de cada parte. As parcelas de 50%, 30% e 20% saem prontas.</li><li>Contrato assinado? No projeto, toque em Enviar contrato e escolha o PDF ou as fotos das páginas.</li><li>Tirou as medidas? No projeto, toque em Nova medida e anote cada peça, em milímetros.</li><li>Marque folgas e diárias fora na agenda. Elas saem da conta dos dias livres.</li><li>Se o trabalho atrasar, abra o projeto e toque em Refazer datas a partir de hoje.</li></ol></section>
+  <section class="cartao manual"><h2>Para quem cuida da agenda</h2><ol><li>Antes de prometer um prazo, use Agenda, Quando posso entregar?</li><li>Crie o projeto com o valor e os dias de cada parte. No Início, o calendário mostra os dias em que a oficina já está ocupada. As parcelas de 50%, 30% e 20% saem prontas.</li><li>Contrato assinado? No projeto, toque em Enviar contrato e escolha o PDF ou as fotos das páginas.</li><li>Tirou as medidas? No projeto, toque em Nova medida e anote cada peça, em milímetros.</li><li>Marque folgas e diárias fora na agenda. Elas saem da conta dos dias livres.</li><li>Se o trabalho atrasar, abra o projeto e toque em Refazer datas a partir de hoje.</li></ol></section>
   <section class="cartao manual"><h2>Dinheiro</h2><ul><li>Entrou dinheiro? Toque em Lançar recebimento, no projeto ou em Mês. Pode ser só uma parte da parcela.</li><li>Lance os gastos no projeto, com a foto da nota.</li><li>O dinheiro que vai para a casa entra em Mês, Lançar gasto, Retirada para a casa.</li><li>Um dia conta como trabalhado quando alguém começa, registra ou termina uma etapa.</li></ul></section>
   <section class="cartao manual"><h2>Página do cliente</h2><p>No projeto, ligue a página e envie o link. O cliente vê as etapas, a previsão e só as fotos que você liberar.</p></section>`;
 
@@ -372,7 +432,7 @@ const acoes = {
   registrar: b => folhaRegistro(projeto(b.dataset.p)),
   refazer: async b => { if (await perguntar('Refazer as datas?', 'As etapas abertas que ficaram para trás passam a contar de hoje. O prazo prometido não muda.', 'Refazer')) await enviar(`projetos/${b.dataset.p}/refazer`, {}, 'Datas refeitas'); },
   datas: b => { const p = projeto(b.dataset.p), e = p.etapas.find(x => x.id === b.dataset.e); abrir(ETAPAS[e.ordem - 1][0], `<form><div class="dupla">${campo('inicio', 'Início', { tipo: 'date', valor: e.inicio, extra: 'required' })}${campo('fim', 'Fim', { tipo: 'date', valor: e.fim, extra: 'required' })}</div>${pe('Salvar datas')}</form>`, { enviar: v => enviar(`projetos/${p.id}/etapas/${e.id}/datas`, v, 'Datas salvas') }); },
-  novo: () => abrir('Novo projeto', `<form>${campo('nome', 'Nome do projeto', { extra: 'required maxlength="60" placeholder="Cozinha da Maria"' })}${campo('cliente', 'Cliente', { extra: 'required maxlength="80"' })}${campo('telefone', 'WhatsApp do cliente', { tipo: 'tel', extra: 'maxlength="20"' })}${campo('endereco', 'Endereço', { extra: 'maxlength="200"' })}${pode('dinheiro') ? campo('valor', 'Valor total', { tipo: 'dinheiro', dica: 'Pode deixar vazio e definir depois. Sem valor, o contrato não fecha.' }) : ''}${campo('inicio', 'Início', { tipo: 'date', valor: D.hoje, extra: 'required' })}<p class="mudo">Dias úteis de cada parte:</p>${camposDias()}${pe('Criar projeto')}</form>`, { rascunho: 'novo', enviar: async v => { if (Number.isNaN(v.valor)) throw new Erro('Valor inválido.'); const { id } = await rede.pedir('projetos', v); await carregar(); avisar('Projeto criado'); fechar(); location.hash = 'projeto/' + id; } }),
+  novo: () => abrir('Novo projeto', `<form>${campo('nome', 'Nome do projeto', { extra: 'required maxlength="60" placeholder="Cozinha da Maria"' })}${campo('cliente', 'Cliente', { extra: 'required maxlength="80"' })}${campo('telefone', 'WhatsApp do cliente', { tipo: 'tel', extra: 'maxlength="20"' })}${campo('endereco', 'Endereço', { extra: 'maxlength="200"' })}${pode('dinheiro') ? campo('valor', 'Valor total', { tipo: 'dinheiro', dica: 'Pode deixar vazio e definir depois. Sem valor, o contrato não fecha.' }) : ''}${campoCalendario('inicio', 'Início', D.hoje)}<p class="mudo">Dias úteis de cada parte:</p>${camposDias()}${pe('Criar projeto')}</form>`, { rascunho: 'novo', depois: ligarCalendario, enviar: async v => { if (Number.isNaN(v.valor)) throw new Erro('Valor inválido.'); const { id } = await rede.pedir('projetos', v); await carregar(); avisar('Projeto criado'); fechar(); location.hash = 'projeto/' + id; } }),
   editar: b => { const p = projeto(b.dataset.p); abrir('Editar projeto', `<form>${campo('nome', 'Nome do projeto', { valor: p.nome, extra: 'required maxlength="60"' })}${campo('cliente', 'Cliente', { valor: p.cliente, extra: 'required maxlength="80"' })}${campo('telefone', 'WhatsApp do cliente', { tipo: 'tel', valor: p.telefone, extra: 'maxlength="20"' })}${campo('endereco', 'Endereço', { valor: p.endereco, extra: 'maxlength="200"' })}${campo('prometido', 'Prazo prometido ao cliente', { tipo: 'date', valor: p.prometido, extra: 'required' })}${campo('pedraEm', 'Data da pedra', { tipo: 'date', valor: p.pedraEm ?? '', dica: 'Os acabamentos ficam para o dia útil seguinte.' })}${pe('Salvar')}</form>`, { enviar: v => enviar('projetos/' + p.id, v, 'Projeto salvo') }); },
   valor: b => { const p = projeto(b.dataset.p); abrir('Valor do projeto', `<form>${campo('valor', 'Valor total', { tipo: 'dinheiro', valor: p.valor || '', dica: 'As parcelas abertas são recalculadas: 50%, 30% e 20%.', extra: 'required' })}${pe('Salvar valor')}</form>`, { enviar: v => enviar(`projetos/${p.id}/valor`, v, 'Valor salvo') }); },
   status: async b => { const c = b.dataset.v === 'CANCELADO'; if (await perguntar(c ? 'Cancelar o projeto?' : 'Reativar o projeto?', c ? 'Ele sai da agenda e a página do cliente é desligada. O dinheiro lançado continua na conta.' : 'Ele volta para a agenda com as datas antigas. Refaça as datas depois.', c ? 'Cancelar projeto' : 'Reativar', c)) await enviar(`projetos/${b.dataset.p}/status`, { status: b.dataset.v }); },
