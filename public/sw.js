@@ -1,5 +1,5 @@
 // Guarda só a casca do aplicativo. Dados e fotos nunca entram neste cache.
-const NOME = 'oficina-__VERSAO__', CASCA = ['/', '/app.css', '/app.js', '/util.js', '/cliente-tela.js', '/tema.js', '/inter.woff2', '/icone.svg'];
+const NOME = 'oficina-__VERSAO__', CASCA = ['/', '/app.css', '/app.js', '/util.js', '/busca.js', '/cliente-tela.js', '/tema.js', '/inter.woff2', '/icone.svg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NOME).then(c => c.addAll(CASCA)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(n => n !== NOME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

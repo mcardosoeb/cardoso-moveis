@@ -3,11 +3,11 @@ import http from 'node:http';
 import { readFileSync, createReadStream, statSync, existsSync, writeFileSync, renameSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { abrirBanco } from './servidor/banco.js';
-import { criarAuth, publico } from './servidor/auth.js';
-import { executar, visao, paginaCliente, mes, pode, Falha } from './lib/nucleo.js';
+import { criarAuth, publico, sha } from './servidor/auth.js';
+import { executar, visao, galeria, fotosSemDescricao, descreverFoto, paginaCliente, mes, pode, Falha } from './lib/nucleo.js';
 import { hojeSP } from './lib/regras.js';
 import { estadoDemo } from './lib/demo.js';
 
@@ -28,7 +28,7 @@ function tipoReal(b) {
   return null;
 }
 
-export async function criarServidor({ pasta, admin, demo = false, proxy = false, seguro = false, autor = 'Cardoso', relogio = () => new Date() }) {
+export async function criarServidor({ pasta, admin, demo = false, proxy = false, seguro = false, autor = 'Cardoso', relogio = () => new Date(), chaveFotos = '' }) {
   const banco = abrirBanco(pasta), auth = criarAuth(banco, relogio);
   const hoje = () => hojeSP(relogio()), id = () => randomBytes(8).toString('hex'), token = () => randomBytes(24).toString('base64url');
   if (demo && !banco.ler().projetos.length) banco.mudar(hoje(), st => { Object.assign(st, { ...estadoDemo(hoje(), id, token), usuarios: st.usuarios }); });
@@ -104,6 +104,18 @@ export async function criarServidor({ pasta, admin, demo = false, proxy = false,
     }
 
     limitar('g' + ip, 600, 60e3);
+    // Descrição das fotos feita de fora: a chave só lista, abre e descreve fotos de trabalho ainda sem descrição.
+    if (rota === '/api/descrever' || rota.startsWith('/api/descrever/')) {
+      const dada = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
+      if (String(chaveFotos).length < 32 || !timingSafeEqual(Buffer.from(sha(dada)), Buffer.from(sha(chaveFotos)))) { limitar('d' + ip, 20, 15 * 60e3); throw new Falha(404, 'Endereço não encontrado.'); }
+      const faltam = fotosSemDescricao(banco.ler()), n = rota.slice(15);
+      if (get && !n) return json({ faltam });
+      if (get && faltam.includes(n)) return enviarArquivo(req, res, n);
+      if (req.method !== 'POST' || n) throw new Falha(404, 'Foto não encontrada.');
+      let b; try { b = JSON.parse((await ler(req, 64e3)).toString()); } catch (e) { throw e instanceof Falha ? e : new Falha(400, 'Pedido inválido.'); }
+      banco.mudar(hoje(), st => descreverFoto(st, b, relogio().toISOString()));
+      return json({ faltam: faltam.length - 1 });
+    }
     // Pedidos que mudam algo só valem vindos do próprio site.
     if (!get) {
       const o = req.headers.origin, site = req.headers['sec-fetch-site'];
@@ -128,6 +140,7 @@ export async function criarServidor({ pasta, admin, demo = false, proxy = false,
 
     if (get) {
       if (rota === '/api/tudo') { const ym = url.searchParams.get('mes'); return json({ ...visao(banco.ler(), u, hoje(), /^\d{4}-(0[1-9]|1[0-2])$/.test(ym ?? '') ? ym : undefined), eu: publico(u), versao: VERSAO, demo, pendentes: u.papel === 'ADMIN' ? banco.ler().usuarios.filter(x => x.status === 'PENDENTE' || x.pediuSenha).length : 0 }); }
+      if (rota === '/api/galeria') return json(galeria(banco.ler(), u));
       if (rota.startsWith('/api/arquivos/')) {
         const n = rota.slice(14);
         // Contrato tem CPF e preço: só abre para quem vê o dinheiro, e só enquanto estiver no projeto.
@@ -136,7 +149,7 @@ export async function criarServidor({ pasta, admin, demo = false, proxy = false,
           if (!d) throw new Falha(404, 'Arquivo não encontrado.');
           return enviarArquivo(req, res, n, d.nome);
         }
-        if (!pode(u, 'dinheiro') && !banco.ler().registros.some(r => r.foto === n || r.audio === n)) throw new Falha(404, 'Arquivo não encontrado.');
+        if (!pode(u, 'dinheiro') && !banco.ler().registros.some(r => r.foto === n || r.audio === n) && !banco.ler().galeria.some(g => g.arquivo === n)) throw new Falha(404, 'Arquivo não encontrado.');
         return enviarArquivo(req, res, n);
       }
       if (rota === '/api/usuarios' && u.papel === 'ADMIN') return json(banco.ler().usuarios.map(publico));
@@ -183,7 +196,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (demo && !admin.email) admin = { email: 'demo@exemplo.com', senha: 'demonstracao' };
   const pasta = env.DATA_DIR ?? env.RAILWAY_VOLUME_MOUNT_PATH ?? join(AQUI, 'data', demo ? 'demo' : 'real');
   if (producao && !env.DATA_DIR && !env.RAILWAY_VOLUME_MOUNT_PATH) { console.error('Falta o volume: defina DATA_DIR. Sem ele, os dados somem a cada publicação.'); process.exit(1); }
-  const s = await criarServidor({ pasta, admin, demo, proxy: !!env.RAILWAY_ENVIRONMENT_ID || env.PROXY === '1', seguro: producao, autor: env.RODAPE_AUTOR || 'Cardoso' });
+  const s = await criarServidor({ pasta, admin, demo, proxy: !!env.RAILWAY_ENVIRONMENT_ID || env.PROXY === '1', seguro: producao, autor: env.RODAPE_AUTOR || 'Cardoso', chaveFotos: env.CHAVE_FOTOS });
   const porta = Number(env.PORT) || 3000;
   s.listen(porta, () => console.log(`Marcenaria Cardoso ${VERSAO} na porta ${porta}`));
   process.on('SIGTERM', () => { s.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); });
