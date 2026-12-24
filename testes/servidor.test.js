@@ -74,6 +74,30 @@ test('fotos: só imagem de verdade, privadas, e o cliente só vê a liberada', a
   assert.equal((await fora(`publico/${v.token}/${foto}`)).s, 200);
   assert.equal((await fora('publico/' + 'x'.repeat(32))).s, 404);
 });
+test('contrato: PDF ou foto, só para quem vê o dinheiro', async t => {
+  const x = await subir(t), p = await x.comAdmin(), pdf = Buffer.from('%PDF-1.4 contrato de teste');
+  assert.equal((await p('arquivos', pdf)).s, 400);
+  assert.equal((await p('arquivos?tipo=contrato', Buffer.from('OggS audio nao serve'))).s, 400);
+  const arquivo = (await p('arquivos?tipo=contrato', pdf)).j.id; assert.match(arquivo, /^d[0-9a-f]{32}\.pdf$/);
+  const jpg = (await p('arquivos?tipo=contrato', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40)]))).j.id; assert.match(jpg, /^d.*\.jpg$/);
+  const { id } = (await p('projetos', projeto)).j;
+  assert.equal((await p('arquivos/' + arquivo)).s, 404);
+  assert.equal((await p(`projetos/${id}/contratos`, { nome: 'Contrato' })).s, 400);
+  assert.equal((await p(`projetos/${id}/contratos`, { nome: 'Contrato "1"', arquivos: [arquivo, jpg] })).s, 200);
+  const r = await p('arquivos/' + arquivo); assert.equal(r.s, 200); assert.equal(r.h.get('content-type'), 'application/pdf'); assert.match(r.h.get('cache-control'), /no-store/);
+  assert.equal((await x.pedir('')('arquivos/' + arquivo)).s, 401);
+
+  const novo = { nome: 'Zé', email: 'ze@exemplo.com', senha: 'marcenaria' }; await x.pedir('')('cadastro', novo);
+  const ze = (await p('usuarios')).j.find(u => u.email === novo.email); await p('usuarios/' + ze.id, { acao: 'aprovar' });
+  const z = (await x.entrar(novo.email, novo.senha)).p;
+  assert.equal((await z('arquivos/' + arquivo)).s, 404); assert.equal((await z('arquivos?tipo=contrato', pdf)).s, 403);
+  assert.equal((await z(`projetos/${id}/contratos`, { nome: 'x', arquivos: [arquivo] })).s, 403); assert.ok(!(await z('tudo')).txt.includes('contratos'));
+
+  await p(`projetos/${id}/link`, { ativo: true }); const v = (await p('tudo')).j.projetos[0], fora = await x.pedir('')('publico/' + v.token);
+  assert.ok(!fora.txt.includes(arquivo)); assert.equal((await x.pedir('')(`publico/${v.token}/${arquivo}`)).s, 401);
+  assert.deepEqual(v.contratos.map(c => c.nome), ['Contrato "1", parte 1', 'Contrato "1", parte 2']);
+  await p(`projetos/${id}/contratos/${v.contratos[0].id}/apagar`, {}); assert.equal((await p('arquivos/' + arquivo)).s, 404);
+});
 test('erro no meio não grava; dados sobrevivem a reinício; planilha é segura', async t => {
   const x = await subir(t), p = await x.comAdmin();
   await p('projetos', projeto); assert.equal((await p('projetos', { ...projeto, producao: 0 })).s, 400);

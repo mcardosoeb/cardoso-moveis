@@ -16,5 +16,5 @@ export const maisDias = (d, q) => new Date(Date.parse(d + 'T00:00:00Z') + q * 86
 export const quando = iso => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)).replace('.', '');
 export const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
-/** Trena: uma marca por etapa. As feitas ficam preenchidas; a atual, destacada. */
-export const trena = (etapas, atual) => `<div class="trena" role="img" aria-label="${etapas.filter(e => e.feita).length} de ${etapas.length} etapas concluídas">${etapas.map((e, i) => `<i class="${e.feita ? 'feita' : i === atual ? 'agora' : ''}"></i>`).join('')}</div>`;
+/** Linha de progresso: um trecho por etapa. As feitas ficam preenchidas; a atual, contornada. */
+export const progresso = (etapas, atual) => `<div class="progresso" role="img" aria-label="${etapas.filter(e => e.feita).length} de ${etapas.length} etapas concluídas">${etapas.map((e, i) => `<i class="${e.feita ? 'feita' : i === atual ? 'agora' : ''}"></i>`).join('')}</div>`;

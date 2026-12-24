@@ -13,7 +13,7 @@ import { estadoDemo } from './lib/demo.js';
 
 const AQUI = dirname(fileURLToPath(import.meta.url)), PUB = join(AQUI, 'public');
 export const VERSAO = JSON.parse(readFileSync(join(AQUI, 'package.json'), 'utf8')).version;
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webm': 'audio/webm', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.pdf': 'application/pdf', '.webm': 'audio/webm', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg' };
 const CSP = "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 // Descobre o tipo pelo conteúdo; o que o navegador declara não vale.
@@ -24,6 +24,7 @@ function tipoReal(b) {
   if (b.readUInt32BE(0) === 0x1a45dfa3) return ['a', 'webm'];
   if (b.toString('latin1', 4, 8) === 'ftyp') return ['a', 'm4a'];
   if (b.toString('latin1', 0, 4) === 'OggS') return ['a', 'ogg'];
+  if (b.toString('latin1', 0, 5) === '%PDF-') return ['d', 'pdf'];
   return null;
 }
 
@@ -59,10 +60,11 @@ export async function criarServidor({ pasta, admin, demo = false, proxy = false,
     for await (const p of req) { n += p.length; if (n > max) throw new Falha(413, 'O arquivo é grande demais.'); partes.push(p); }
     return Buffer.concat(partes);
   }
-  function enviarArquivo(req, res, nome) {
+  function enviarArquivo(req, res, nome, titulo) {
     const p = join(pasta, 'arquivos', nome);
-    if (!/^[fa][0-9a-f]{32}\.[a-z0-9]{3,4}$/.test(nome) || !existsSync(p)) throw new Falha(404, 'Arquivo não encontrado.');
+    if (!/^[fad][0-9a-f]{32}\.[a-z0-9]{3,4}$/.test(nome) || !existsSync(p)) throw new Falha(404, 'Arquivo não encontrado.');
     const t = statSync(p).size, h = { 'Content-Type': TIPOS[extname(nome)], 'Cache-Control': 'private, max-age=86400', 'Accept-Ranges': 'bytes' };
+    if (titulo) { h['Cache-Control'] = 'private, no-store'; h['Content-Disposition'] = `inline; filename*=UTF-8''${encodeURIComponent(titulo.replace(/[\\/:*?"<>|']/g, ' ') + extname(nome))}`; }
     const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
     if (m && (m[1] || m[2])) {
       const i = m[1] ? Number(m[1]) : Math.max(0, t - Number(m[2])), f = m[1] && m[2] ? Math.min(Number(m[2]), t - 1) : t - 1;
@@ -128,6 +130,12 @@ export async function criarServidor({ pasta, admin, demo = false, proxy = false,
       if (rota === '/api/tudo') { const ym = url.searchParams.get('mes'); return json({ ...visao(banco.ler(), u, hoje(), /^\d{4}-(0[1-9]|1[0-2])$/.test(ym ?? '') ? ym : undefined), eu: publico(u), versao: VERSAO, demo, pendentes: u.papel === 'ADMIN' ? banco.ler().usuarios.filter(x => x.status === 'PENDENTE' || x.pediuSenha).length : 0 }); }
       if (rota.startsWith('/api/arquivos/')) {
         const n = rota.slice(14);
+        // Contrato tem CPF e preço: só abre para quem vê o dinheiro, e só enquanto estiver no projeto.
+        if (n[0] === 'd') {
+          const d = pode(u, 'dinheiro') && banco.ler().projetos.flatMap(p => p.contratos).find(x => x.arquivo === n);
+          if (!d) throw new Falha(404, 'Arquivo não encontrado.');
+          return enviarArquivo(req, res, n, d.nome);
+        }
         if (!pode(u, 'dinheiro') && !banco.ler().registros.some(r => r.foto === n || r.audio === n)) throw new Falha(404, 'Arquivo não encontrado.');
         return enviarArquivo(req, res, n);
       }
@@ -144,9 +152,12 @@ export async function criarServidor({ pasta, admin, demo = false, proxy = false,
     if (req.method !== 'POST') throw new Falha(405, 'Método não aceito.');
     if (rota === '/api/arquivos') {
       limitar('a' + u.id, 60, 10 * 60e3);
-      const b = await ler(req, 8e6), t = b.length > 12 && tipoReal(b);
-      if (!t) throw new Falha(400, 'Envie uma foto (JPG, PNG ou WebP) ou um áudio.');
-      const nome = `${t[0]}${randomBytes(16).toString('hex')}.${t[1]}`, dest = join(pasta, 'arquivos', nome);
+      const contrato = url.searchParams.get('tipo') === 'contrato';
+      if (contrato && !pode(u, 'dinheiro')) throw new Falha(403, 'Você não tem permissão para isso.');
+      const b = await ler(req, contrato ? 20e6 : 8e6), t = b.length > 12 && tipoReal(b);
+      if (contrato && (!t || t[0] === 'a')) throw new Falha(400, 'Envie o contrato em PDF ou em foto (JPG, PNG ou WebP).');
+      if (!t || !contrato && t[0] === 'd') throw new Falha(400, 'Envie uma foto (JPG, PNG ou WebP) ou um áudio.');
+      const nome = `${contrato ? 'd' : t[0]}${randomBytes(16).toString('hex')}.${t[1]}`, dest = join(pasta, 'arquivos', nome);
       writeFileSync(dest + '.tmp', b, { mode: 0o600 }); renameSync(dest + '.tmp', dest);
       return json({ id: nome });
     }
