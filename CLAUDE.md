@@ -1,0 +1,24 @@
+# Oficina Cardoso
+
+Aplicativo de gestão da marcenaria. Interface e textos em português do Brasil, frases curtas.
+
+## Comandos
+- `npm test`: todos os testes. `npm run demo`: dados fictícios na porta 3000.
+
+## Onde fica
+- `lib/regras.js`: datas, etapas, parcelas e trava de produção (puro). `lib/nucleo.js`: ações, permissões e o que cada um vê (puro). `lib/demo.js`: dados fictícios.
+- `servidor/`: gravação e login. `server.js`: rede, arquivos e segurança. `public/`: telas.
+
+## Regras
+- Dinheiro em centavos inteiros. Datas `AAAA-MM-DD` no fuso `America/Sao_Paulo`.
+- Todo texto vindo do usuário passa por `esc()` antes de ir para a tela. A CSP proíbe script e estilo embutidos.
+- A página do cliente nunca mostra valores, telefone, endereço ou anotações: mude só `paginaCliente` e mantenha o teste.
+- A lista de etapas existe em `lib/regras.js` e em `public/app.js`: mude as duas.
+- Este repositório é público: nada de nomes de clientes, valores reais, e-mails ou senhas em código, testes ou commits.
+- A versão sai do `package.json`. A cada entrega, suba a versão e acrescente em `NOVIDADES` no `public/app.js`.
+
+## Decisões (dezembro de 2026, pedido do dono)
+- Um projeto por vez entre corte e pré-montagem; o segundo só com confirmação.
+- Parcelas de 50% no contrato, 30% com os móveis prontos e 20% no fim da instalação.
+- A pedra não é serviço da oficina: os acabamentos ficam para o dia útil seguinte a ela.
+- Página do cliente na primeira versão. Fora dela: nota fiscal, plano de corte, estoque e cobrança automática.

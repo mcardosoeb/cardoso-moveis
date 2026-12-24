@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as R from '../lib/regras.js';
+import { estadoNovo, executar, visao, mes, paginaCliente, dinheiroDo, simular, Falha } from '../lib/nucleo.js';
+import { estadoDemo } from '../lib/demo.js';
+
+let k = 0;
+const id = () => 'id' + ++k, token = () => 'token' + String(++k).padStart(40, '0');
+const admin = { nome: 'Adm', papel: 'ADMIN' }, marc = { nome: 'Marc', papel: 'MARCENEIRO', permissoes: {} };
+const faz = (st, rota, b = {}, hoje = '2027-03-01', u = admin) => executar(st, '/api/' + rota, b, { u, hoje, agora: hoje + 'T12:00:00.000Z', id, token });
+const cozinha = { nome: 'Cozinha', cliente: 'Ana Souza', valor: 3400000, medicao: 2, compra: 3, producao: 7, instalacao: 3, inicio: '2027-03-01' };
+const criar = (st, b = {}, h) => { const r = faz(st, 'projetos', { ...cozinha, ...b }, h); return st.projetos.find(p => p.id === r.id); };
+const et = (st, p, o, acao, b, h, u) => faz(st, `projetos/${p.id}/etapas/${p.etapas[o - 1].id}/${acao}`, b, h, u);
+const status = s => e => e instanceof Falha && e.status === s;
+
+test('cozinha de referência cabe em 15 dias úteis', () => {
+  const c = R.calendario(), x = R.planejar(cozinha, '2027-03-01', c);
+  assert.equal(c.dias('2027-03-01', x[6].fim).length, 15);
+  assert.deepEqual(x.slice(3, 7).map(e => c.dias(e.inicio, e.fim).length), [2, 2, 3, 3]);
+  assert.equal(x[6].fim, '2027-03-19');
+});
+test('feriados nacionais e folgas não contam', () => {
+  assert.ok(R.feriado('2027-03-26')); // Sexta-feira Santa
+  assert.ok(R.feriado('2026-12-25'));
+  assert.equal(R.calendario().proximo('2026-12-25'), '2026-12-28');
+  assert.equal(R.calendario(new Set(['2027-03-02'])).soma('2027-03-01', 1), '2027-03-03');
+  assert.equal(R.calendario(new Set(), 5).proximo('2027-03-05'), '2027-03-08');
+});
+test('produção curta não gera etapa vazia', () => {
+  for (let p = 1; p < 15; p++) for (const e of R.planejar({ ...cozinha, producao: p }, '2027-03-01', R.calendario())) assert.ok(e.fim >= e.inicio, `${p}`);
+});
+test('segundo projeto espera a produção e a instalação do primeiro', () => {
+  const st = estadoNovo(), a = criar(st), b = criar(st, { nome: 'Rack' });
+  assert.ok(b.etapas[3].inicio > a.etapas[6].fim);
+  assert.equal(visao(st, admin, '2027-03-01').conflitos.length, 0);
+  const s = simular(st, cozinha, '2027-03-01');
+  assert.ok(s.corte > b.etapas[6].fim);
+});
+test('diária fora empurra a próxima data livre', () => {
+  const st = estadoNovo(), antes = simular(st, cozinha, '2027-03-01').entrega;
+  faz(st, 'agenda', { tipo: 'DIARIA', titulo: 'Diária', data: '2027-03-10' });
+  assert.ok(simular(st, cozinha, '2027-03-01').entrega > antes);
+});
+test('não conclui o contrato sem orçamento e avisa entrada não paga', () => {
+  const st = estadoNovo(), s = criar(st, { valor: 0 });
+  assert.throws(() => et(st, s, 1, 'concluir', { confirmar: true }), status(409));
+  const p = criar(st);
+  assert.throws(() => et(st, p, 1, 'concluir'), e => e.extra.confirmar === 'Concluir mesmo assim');
+  faz(st, `projetos/${p.id}/parcelas/${p.parcelas[0].id}/receber`, { data: '2027-03-01' });
+  et(st, p, 1, 'concluir'); assert.equal(p.etapas[0].concluidaEm, '2027-03-01');
+});
+test('trava de produção alerta antes do segundo corte', () => {
+  const st = estadoNovo(), a = criar(st), b = criar(st, { nome: 'Rack' });
+  for (const p of [a, b]) for (const o of [1, 2, 3]) et(st, p, o, 'concluir', { confirmar: true });
+  et(st, a, 4, 'comecar');
+  assert.throws(() => et(st, b, 4, 'comecar'), e => e.status === 409 && !!e.extra.confirmar);
+  for (const o of [4, 5, 6]) et(st, a, o, 'concluir', { confirmar: true });
+  et(st, b, 4, 'comecar');
+});
+test('etapas seguem a ordem; atraso empurra as próximas e acusa o prazo', () => {
+  const st = estadoNovo(), p = criar(st);
+  assert.throws(() => et(st, p, 3, 'concluir', { confirmar: true }), status(409));
+  et(st, p, 1, 'concluir', { confirmar: true }); et(st, p, 2, 'concluir', { confirmar: true }, '2027-03-10');
+  assert.equal(p.etapas[2].inicio, '2027-03-11');
+  for (let i = 3; i < 7; i++) assert.ok(p.etapas[i].inicio > p.etapas[i - 1].fim);
+  assert.ok(visao(st, admin, '2027-03-10').projetos[0].passouPrazo);
+});
+test('concluir tudo no prazo mantém as datas e fecha o projeto', () => {
+  const st = estadoNovo(), p = criar(st), datas = p.etapas.map(e => e.fim);
+  for (let o = 1; o <= 9; o++) et(st, p, o, 'concluir', { confirmar: true }, datas[o - 1]);
+  assert.deepEqual(p.etapas.map(e => e.fim), datas); assert.equal(p.status, 'CONCLUIDO');
+});
+test('parcelas 50/30/20 somam o total e a sobra por dia sai certa', () => {
+  assert.deepEqual(R.parcelasDe(3400000).map(x => x.valor), [1700000, 1020000, 680000]);
+  assert.equal(R.parcelasDe(100001).reduce((s, x) => s + x.valor, 0), 100001);
+  const st = estadoNovo(), p = criar(st);
+  faz(st, 'gastos', { projetoId: p.id, descricao: 'MDF', categoria: 'MATERIAL', valor: 1200000, data: '2027-03-01' });
+  faz(st, 'gastos', { projetoId: p.id, descricao: 'Gasolina', categoria: 'TRANSPORTE', valor: 100000, data: '2027-03-01' });
+  for (let i = 0; i < 12; i++) st.dias.push({ projetoId: p.id, data: 'd' + i });
+  const d = dinheiroDo(st, p); assert.equal(d.sobra, 2100000); assert.equal(d.porDia, 175000);
+});
+test('mudar o valor respeita o que já foi pago', () => {
+  const st = estadoNovo(), p = criar(st);
+  faz(st, `projetos/${p.id}/parcelas/${p.parcelas[0].id}/receber`, { data: '2027-03-01' });
+  faz(st, `projetos/${p.id}/valor`, { valor: 4000000 });
+  assert.equal(p.parcelas[0].valor, 1700000); assert.equal(p.parcelas.reduce((s, x) => s + x.valor, 0), 4000000);
+  assert.throws(() => faz(st, `projetos/${p.id}/valor`, { valor: 1000 }), status(400));
+});
+test('mês: caixa, retirada e teto do MEI', () => {
+  const st = estadoNovo(); st.config.anteriorValor = 3400000;
+  const p = criar(st);
+  faz(st, `projetos/${p.id}/parcelas/${p.parcelas[0].id}/receber`, { data: '2027-03-01' });
+  faz(st, 'gastos', { descricao: 'Casa', categoria: 'RETIRADA', valor: 1000000, data: '2027-03-01' });
+  const m = mes(st, '2027-03', '2027-03-31');
+  assert.equal(m.recebido, 1700000); assert.equal(m.retirada, 1000000); assert.equal(m.gastos, 0); assert.equal(m.caixa, 700000);
+  assert.equal(m.mei.teto, 11000000); assert.equal(m.mei.total, 1700000);
+  assert.equal(mes(st, '2026-12', '2026-12-31').mei.total, 3400000);
+});
+test('sem permissão não vê nem mexe no dinheiro', () => {
+  const st = estadoNovo(), p = criar(st), v = visao(st, marc, '2027-03-01');
+  assert.equal(v.mes, null); assert.ok(!/3400000|"parcelas"|"meta"/.test(JSON.stringify(v)));
+  assert.throws(() => faz(st, `projetos/${p.id}/parcelas/${p.parcelas[0].id}/receber`, { data: '2027-03-01' }, '2027-03-01', marc), status(403));
+  assert.throws(() => faz(st, 'gastos', { descricao: 'x', categoria: 'OUTRO', valor: 1, data: '2027-03-01' }, '2027-03-01', marc), status(403));
+  assert.throws(() => faz(st, 'config', {}, '2027-03-01', marc), status(403));
+  assert.throws(() => faz(st, 'projetos', cozinha, '2027-03-01', marc), status(403));
+  faz(st, `projetos/${p.id}/registros`, { texto: 'cortei' }, '2027-03-01', marc);
+});
+test('página do cliente só abre ligada e não mostra custos nem notas', () => {
+  const st = estadoNovo(), p = criar(st, { telefone: '47999990000', endereco: 'Rua X' });
+  assert.throws(() => paginaCliente(st, p.token), status(404));
+  faz(st, `projetos/${p.id}/registros`, { texto: 'nota interna', foto: 'f' + 'a'.repeat(32) + '.jpg' });
+  faz(st, `projetos/${p.id}/link`, { ativo: true });
+  let j = JSON.stringify(paginaCliente(st, p.token));
+  assert.ok(!/3400000|1700000|nota interna|99990000|Rua X|Souza/.test(j)); assert.equal(JSON.parse(j).fotos.length, 0);
+  faz(st, `registros/${st.registros[0].id}/cliente`, { cliente: true });
+  assert.equal(paginaCliente(st, p.token).fotos.length, 1);
+  const velho = p.token; faz(st, `projetos/${p.id}/link`, { ativo: true, novo: true });
+  assert.throws(() => paginaCliente(st, velho), status(404));
+});
+test('agenda sabe os dias sem produção', () => {
+  const v = visao(estadoNovo(), admin, '2026-12-23');
+  for (const d of ['2026-12-25', '2026-12-26', '2027-01-01']) assert.ok(v.semProducao.includes(d));
+  assert.ok(!v.semProducao.includes('2026-12-28'));
+});
+test('demonstração monta em qualquer dia do ano', () => {
+  for (let i = 0; i < 366; i += 5) { const h = R.somaDias('2026-12-20', i); const st = estadoDemo(h, id, token); assert.equal(st.projetos.length, 3); assert.ok(visao(st, admin, h).tarefas.length); }
+});

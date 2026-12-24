@@ -1,0 +1,295 @@
+import { esc, reais, centavos, semana, dia, dias, maisDias, quando, plural, trena, MESES } from '/util.js';
+import { telaCliente } from '/cliente-tela.js';
+
+const VERSAO = '__VERSAO__';
+const ETAPAS = [
+  ['Contrato', 'Orçamento aprovado, contrato assinado e entrada paga'], ['Medição final e projeto', 'Cliente aprovou medidas, cores, ferragens e eletrodomésticos'],
+  ['Compra do material', 'Tudo conferido na oficina, inclusive ferragens'], ['Corte', 'Todas as peças cortadas e etiquetadas com projeto, móvel e posição'],
+  ['Fita, furação e usinagem', 'Peças conferidas com a lista'], ['Pré-montagem e acabamento', 'Fotos feitas, ferragens separadas e segunda parcela paga'],
+  ['Transporte e instalação', 'Móveis montados e regulados, vistoria assinada e saldo pago'], ['Silicone e coifa, depois da pedra', 'Acabamentos conferidos com o cliente'],
+  ['Pós-venda', 'Ajustes feitos, avaliação pedida e fotos enviadas ao marketing'],
+];
+const TIPOS = { MEDICAO: 'Medição', ENTREGA: 'Entrega', PEDRA: 'Pedra', DIARIA: 'Diária fora', FOLGA: 'Folga', OUTRO: 'Outro' };
+const GASTOS = { MATERIAL: 'Material', TRANSPORTE: 'Transporte', OFICINA: 'Gasto da oficina', RETIRADA: 'Retirada para a casa', IMPOSTO: 'Imposto', OUTRO: 'Outro' };
+const NOVIDADES = [['1.0.0', 'Primeira versão', ['Tarefa do dia em uma tela só', 'Onde parei, com foto e áudio', 'Nove etapas com datas calculadas em dias úteis', 'Aviso antes de começar dois projetos no corte', 'Agenda com a próxima data livre', 'Dinheiro por projeto e fechamento do mês', 'Página para o cliente acompanhar']]];
+const IC = {
+  hoje: '<path d="M4 7.5h16M8 3v4M16 3v4M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8.5 14l2.5 2.5 4.5-5"/>', projetos: '<path d="M4 4h16v16H4zM4 10h16M12 10v10M9.5 14v2M14.5 14v2"/>',
+  agenda: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', mes: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', mais: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  lua: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  fechar: '<path d="M6 6l12 12M18 6L6 18"/>', lixo: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', voltar: '<path d="M15 5l-7 7 7 7"/>',
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const $ = (s, r = document) => r.querySelector(s), app = $('#app'), folha = $('#folha');
+const guardar = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* sem espaço */ } };
+const pegar = k => { try { return localStorage.getItem(k); } catch { return null; } };
+let D = null, mesVisto = null, modoEntrada = 'entrar', usuarios = null, simulado = null;
+
+// ---------- rede ----------
+class Erro extends Error { constructor(m, status, x) { super(m); this.status = status; Object.assign(this, x); } }
+const rede = {
+  async pedir(rota, corpo) {
+    let r; const bruto = corpo instanceof Blob;
+    try { r = await fetch('/api/' + rota, corpo === undefined ? {} : { method: 'POST', body: bruto ? corpo : JSON.stringify(corpo), headers: { 'Content-Type': bruto ? corpo.type || 'application/octet-stream' : 'application/json' } }); }
+    catch { rodarRede(true); throw new Erro('Sem internet. Nada foi perdido: tente de novo quando a conexão voltar.', 0); }
+    rodarRede(false);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Erro(j.erro ?? 'Algo deu errado. Tente de novo.', r.status, { confirmar: j.confirmar });
+    return j;
+  },
+  arquivo: id => '/api/arquivos/' + id,
+};
+const rodarRede = fora => { $('#semrede').hidden = !fora; };
+addEventListener('offline', () => rodarRede(true)); addEventListener('online', () => { rodarRede(false); if (D) carregar(); });
+
+async function carregar() {
+  try { D = await rede.pedir('tudo' + (mesVisto ? '?mes=' + mesVisto : '')); guardar('ultima', JSON.stringify(D)); }
+  catch (e) {
+    if (e.status === 401) { D = null; guardar('ultima', null); return telaEntrar(); }
+    if (e.status === 403) return telaSenha(true);
+    if (!D) { try { D = JSON.parse(pegar('ultima')); } catch { D = null; } }
+    if (!D) { app.innerHTML = `<div class="entrada"><section class="cartao"><h1>Não foi possível abrir</h1><p>${esc(e.message)}</p><button class="botao forte" data-a="tentar">Tentar de novo</button></section></div>`; return; }
+  }
+  desenhar();
+}
+/** Envia; se o servidor pedir confirmação, pergunta e reenvia. */
+async function enviar(rota, corpo = {}, ok) {
+  try { await rede.pedir(rota, corpo); }
+  catch (e) {
+    if (e.status === 401) { fechar(); await carregar(); throw e; }
+    if (!e.confirmar) throw e;
+    if (!await perguntar('Atenção', e.message, e.confirmar)) return false;
+    await rede.pedir(rota, { ...corpo, confirmar: true });
+  }
+  await carregar(); if (ok) avisar(ok); return true;
+}
+let relogioAviso; function avisar(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('ver'); clearTimeout(relogioAviso); relogioAviso = setTimeout(() => a.classList.remove('ver'), 3500); }
+
+// ---------- folhas ----------
+let aoFechar = null;
+function abrir(titulo, html, { enviar: f, rascunho, depois } = {}) {
+  fechar(); folha.innerHTML = `<div class="miolo"><header><h2 id="folha-titulo">${esc(titulo)}</h2><button class="icone" data-a="fechar" aria-label="Fechar">${ic('fechar')}</button></header>${html}</div>`;
+  const form = $('form', folha), chave = rascunho && 'rascunho:' + rascunho;
+  if (form && chave) {
+    try { for (const [k, v] of Object.entries(JSON.parse(pegar(chave)) ?? {})) { const c = form.elements[k]; if (c && c.type !== 'file') c.type === 'checkbox' ? c.checked = v : c.value = v; } } catch { /* sem rascunho */ }
+    form.addEventListener('input', () => guardar(chave, JSON.stringify(Object.fromEntries([...form.elements].filter(c => c.name && c.type !== 'file').map(c => [c.name, c.type === 'checkbox' ? c.checked : c.value])))));
+  }
+  form?.addEventListener('submit', async ev => {
+    ev.preventDefault(); const b = $('[type=submit]', form), er = $('.erro', form); er.textContent = ''; b.disabled = true;
+    const v = Object.fromEntries([...form.elements].filter(c => c.name).map(c => [c.name, c.type === 'checkbox' ? c.checked : c.type === 'file' ? c.files[0] : c.inputMode === 'decimal' ? (c.value.trim() ? centavos(c.value) : 0) : c.type === 'number' ? Number(c.value) : c.value]));
+    try { const r = await f(v); if (r !== false) { if (chave) guardar(chave, null); if (form.isConnected) fechar(); } } catch (e) { er.textContent = e.message; er.scrollIntoView({ block: 'nearest' }); } finally { b.disabled = false; }
+  });
+  folha.showModal(); depois?.(form);
+}
+function fechar() { if (folha.open) folha.close(); aoFechar?.(); aoFechar = null; }
+folha.addEventListener('cancel', e => { e.preventDefault(); fechar(); });
+folha.addEventListener('click', e => { if (e.target === folha) fechar(); });
+/** Pergunta numa folha própria, sem derrubar o formulário que estiver aberto. */
+function perguntar(titulo, texto, sim, ruim) {
+  return new Promise(r => {
+    const d = document.createElement('dialog'); d.setAttribute('aria-label', titulo);
+    d.innerHTML = `<div class="miolo"><h2>${esc(titulo)}</h2><p>${esc(texto)}</p><div class="acoes"><button class="botao" value="n">Voltar</button><button class="botao ${ruim ? 'ruim' : 'forte'}" value="s">${esc(sim)}</button></div></div>`;
+    const fim = v => { d.close(); d.remove(); r(v); };
+    d.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); fim(b.value === 's'); } }); d.addEventListener('cancel', e => { e.preventDefault(); fim(false); });
+    document.body.append(d); d.showModal();
+  });
+}
+const campo = (nome, rot, { tipo = 'text', valor = '', dica = '', extra = '' } = {}) => `<label class="campo">${rot}${tipo === 'area' ? `<textarea name="${nome}" ${extra}>${esc(valor)}</textarea>` : tipo === 'dinheiro' ? `<input name="${nome}" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${valor === '' ? '' : esc((valor / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 }))}" ${extra}>` : `<input name="${nome}" type="${tipo}" value="${esc(valor)}" ${extra}>`}${dica ? `<small>${dica}</small>` : ''}</label>`;
+const escolha = (nome, rot, ops, v = '') => `<label class="campo">${rot}<select name="${nome}">${Object.entries(ops).map(([k, t]) => `<option value="${esc(k)}" ${k === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+const marca = (nome, rot, v) => `<label class="marca"><input type="checkbox" name="${nome}" ${v ? 'checked' : ''}><span>${rot}</span></label>`;
+const pe = t => `<p class="erro" role="alert"></p><button class="botao forte cheio grande" type="submit">${t}</button>`;
+
+// ---------- fotos e áudio ----------
+async function reduzir(arq) {
+  const img = await createImageBitmap(arq, { imageOrientation: 'from-image' }).catch(() => { throw new Erro('Não consegui ler esta foto. Tente outra.'); });
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); img.close();
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Erro('Não consegui preparar a foto.')), 'image/jpeg', .82));
+}
+const subirFoto = async f => f ? (await rede.pedir('arquivos', await reduzir(f))).id : null;
+const campoFoto = `<label class="campo">Foto<input type="file" name="foto" accept="image/*"></label>`;
+
+function folhaRegistro(p) {
+  let audio = null, gravador = null, relogio;
+  abrir('Onde parei', `<form><p class="mudo">${esc(p.nome)}</p>
+    ${campo('proxima', 'Qual é a próxima coisa a fazer?', { tipo: 'area', extra: 'maxlength="300"' })}${campo('texto', 'O que já fez', { tipo: 'area', extra: 'maxlength="1000"' })}${campoFoto}
+    <div class="campo">Áudio<button type="button" class="botao" id="gravar">Gravar áudio</button><div id="ouvir"></div></div>
+    ${pode('projetos') ? marca('cliente', 'Mostrar a foto na página do cliente') : ''}${pe('Guardar')}</form>`, {
+    rascunho: 'reg' + p.id,
+    enviar: async v => {
+      if (gravador?.state === 'recording') throw new Erro('Pare a gravação antes de guardar.');
+      return enviar(`projetos/${p.id}/registros`, { texto: v.texto, proxima: v.proxima, cliente: !!v.cliente, foto: await subirFoto(v.foto), audio: audio ? (await rede.pedir('arquivos', audio)).id : null }, 'Guardado. Pode parar tranquilo.');
+    },
+  });
+  const b = $('#gravar'), parar = () => { clearInterval(relogio); if (gravador?.state === 'recording') gravador.stop(); }; aoFechar = parar;
+  if (!navigator.mediaDevices || !window.MediaRecorder) { b.disabled = true; b.textContent = 'Este aparelho não grava por aqui'; return; }
+  b.onclick = async () => {
+    if (gravador?.state === 'recording') return parar();
+    let som; try { som = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { $('.erro', folha).textContent = 'Libere o microfone nas permissões do navegador para gravar.'; return; }
+    const pedacos = []; gravador = new MediaRecorder(som, { audioBitsPerSecond: 48000 }); let s = 0;
+    gravador.ondataavailable = e => pedacos.push(e.data);
+    gravador.onstop = () => { som.getTracks().forEach(t => t.stop()); audio = new Blob(pedacos, { type: gravador.mimeType }); if (!b.isConnected) return; b.textContent = 'Gravar de novo'; b.classList.remove('ruim'); $('#ouvir').innerHTML = `<audio controls src="${URL.createObjectURL(audio)}"></audio>`; };
+    gravador.start(); b.classList.add('ruim'); b.textContent = 'Parar (0 s)'; relogio = setInterval(() => { s++; b.textContent = `Parar (${s} s)`; if (s >= 90) parar(); }, 1000);
+  };
+}
+
+// ---------- peças ----------
+const pode = p => D.eu.papel === 'ADMIN' || !!D.eu.permissoes?.[p];
+const projeto = id => D.projetos.find(p => p.id === id);
+const etapaAtual = p => p.etapas.find(e => e.id === p.etapaAtual);
+const trenaDe = p => trena(p.etapas.map(e => ({ feita: e.concluidaEm })), p.etapas.findIndex(e => e.id === p.etapaAtual));
+const midia = r => `${r.foto ? `<a href="${esc(rede.arquivo(r.foto))}" target="_blank" rel="noopener"><img class="miniatura" src="${esc(rede.arquivo(r.foto))}" alt="Foto de ${esc(r.por)}" loading="lazy"></a>` : ''}${r.audio ? `<audio controls preload="none" src="${esc(rede.arquivo(r.audio))}"></audio>` : ''}`;
+const rodape = () => `<footer class="rodape"><button data-a="reportar">Reporte um erro ou sugestão</button><p>Desenvolvido por __AUTOR__ · v${VERSAO}</p><p>© __ANO__ Móveis Cardoso. Todos os direitos reservados.</p></footer>`;
+const situacao = p => p.status === 'CONCLUIDO' ? '<span class="etiqueta bom">Concluído</span>' : p.status === 'CANCELADO' ? '<span class="etiqueta">Cancelado</span>' : p.atrasada ? '<span class="etiqueta ruim">Atrasado</span>' : p.passouPrazo ? '<span class="etiqueta alerta">Passa do prazo</span>' : '<span class="etiqueta">No prazo</span>';
+
+function telaHoje() {
+  const [t, ...resto] = D.tarefas, ag = D.agenda.filter(a => a.data === D.hoje);
+  const p = t && projeto(t.projetoId), e = p && etapaAtual(p), r = p?.registros[0], depois = e && e.inicio > D.hoje && !e.iniciadaEm;
+  return `<div><p class="mudo">${semana(D.hoje)}, ${dia(D.hoje)}</p><h1>${depois ? 'Próxima tarefa' : 'Tarefa de hoje'}</h1></div>
+  ${ag.length ? `<section class="cartao"><h2>Compromissos de hoje</h2><ul class="lista">${ag.map(a => `<li><div class="corpo">${esc(a.titulo)}<small>${TIPOS[a.tipo]}${a.projetoId && projeto(a.projetoId) ? ', ' + esc(projeto(a.projetoId).nome) : ''}</small></div><span class="valor">${esc(a.hora)}</span></li>`).join('')}</ul></section>` : ''}
+  ${p ? `<section class="cartao tarefa"><a class="projeto" href="#projeto/${p.id}">${esc(p.nome)}</a><p class="etapa">${ETAPAS[e.ordem - 1][0]}</p>
+    <p class="${e.fim < D.hoje ? 'erro' : 'mudo'}">${e.fim < D.hoje ? `Era para terminar em ${dia(e.fim)}` : depois ? `Começa ${semana(e.inicio)}, ${dia(e.inicio)}` : `Terminar até ${semana(e.fim)}, ${dia(e.fim)}`}</p>${trenaDe(p)}
+    ${r ? `<div class="parei"><p class="mudo">Onde parou, ${quando(r.em)}</p>${r.proxima ? `<strong>${esc(r.proxima)}</strong>` : ''}${r.texto ? `<p>${esc(r.texto)}</p>` : ''}${midia(r)}</div>` : ''}
+    <p><span class="mudo">Só termina quando:</span> ${ETAPAS[e.ordem - 1][1].toLowerCase()}.</p>
+    <div class="acoes">${e.iniciadaEm ? `<button class="botao forte grande" data-a="concluir" data-p="${p.id}" data-e="${e.id}">Terminei esta etapa</button>` : `<button class="botao forte grande" data-a="comecar" data-p="${p.id}" data-e="${e.id}">Começar</button>`}<button class="botao grande" data-a="registrar" data-p="${p.id}">Onde parei</button></div></section>`
+    : `<section class="cartao vazio"><h2>Nenhum projeto aberto</h2><p>${pode('projetos') ? 'Crie o primeiro projeto para as etapas aparecerem aqui.' : 'Quando houver um projeto, a tarefa do dia aparece aqui.'}</p>${pode('projetos') ? '<button class="botao forte" data-a="novo">Criar projeto</button>' : ''}</section>`}
+  ${resto.length ? `<section class="cartao"><h2>Depois</h2><ul class="lista">${resto.map(x => { const q = projeto(x.projetoId), f = etapaAtual(q); return `<li><div class="corpo"><a href="#projeto/${q.id}">${esc(q.nome)}</a><small>${ETAPAS[f.ordem - 1][0]}, ${dias(f.inicio, f.fim)}</small></div>${q.atrasada ? situacao(q) : ''}</li>`; }).join('')}</ul></section>` : ''}`;
+}
+function telaProjetos() {
+  const l = D.projetos.filter(p => p.status === 'ATIVO').sort((a, b) => a.previsao.localeCompare(b.previsao)), f = D.projetos.filter(p => p.status !== 'ATIVO');
+  const c = p => `<a class="cartao pj" href="#projeto/${p.id}"><div class="linha"><h2>${esc(p.nome)}</h2>${situacao(p)}</div>${trenaDe(p)}<div class="linha mudo"><span>${p.etapaAtual ? ETAPAS[etapaAtual(p).ordem - 1][0] : 'Todas as etapas prontas'}</span><span>${p.status === 'ATIVO' ? 'entrega ' + dia(p.previsao) : ''}</span></div>${p.dinheiro && !p.valor && p.status === 'ATIVO' ? '<span class="etiqueta alerta">Falta o orçamento</span>' : ''}</a>`;
+  return `<div class="cab"><h1>Projetos</h1>${pode('projetos') ? '<button class="botao forte" data-a="novo">Novo projeto</button>' : ''}</div>
+  ${D.conflitos.map(x => `<p class="nota">${esc(x.nomes)} disputam os mesmos dias a partir de ${dia(x.dia)}. Abra o que começa depois e refaça as datas.</p>`).join('')}
+  ${l.length ? `<div class="grade dois">${l.map(c).join('')}</div>` : '<section class="cartao"><p>Nenhum projeto aberto.</p></section>'}${f.length ? `<h2>Encerrados</h2><div class="grade dois">${f.map(c).join('')}</div>` : ''}`;
+}
+function telaProjeto(id) {
+  const p = projeto(id); if (!p) return '<section class="cartao"><h1>Projeto não encontrado</h1><a href="#projetos">Ver todos</a></section>';
+  const ed = pode('projetos'), m = p.dinheiro, ativo = p.status === 'ATIVO';
+  const etapas = p.etapas.map(e => { const at = e.id === p.etapaAtual && ativo, ultima = ed && e.concluidaEm && !p.etapas.some(x => x.ordem > e.ordem && x.concluidaEm);
+    return `<li class="${e.concluidaEm ? 'feita' : at ? 'agora' : ''}"><span class="n">${e.ordem}</span><div>${ETAPAS[e.ordem - 1][0]}<small class="${!e.concluidaEm && ativo && e.fim < D.hoje ? 'atraso' : ''}">${e.concluidaEm ? 'pronta em ' + dia(e.concluidaEm) : dias(e.inicio, e.fim)}</small></div>
+    ${ultima && p.status !== 'CANCELADO' ? `<button class="botao" data-a="reabrir" data-p="${p.id}" data-e="${e.id}">Reabrir</button>` : ed && ativo && !e.concluidaEm ? `<button class="botao" data-a="datas" data-p="${p.id}" data-e="${e.id}">Datas</button>` : '<span></span>'}
+    ${at ? `<div class="acoes">${e.iniciadaEm ? '' : `<button class="botao" data-a="comecar" data-p="${p.id}" data-e="${e.id}">Começar</button>`}<button class="botao forte" data-a="concluir" data-p="${p.id}" data-e="${e.id}">Terminei</button></div>` : ''}</li>`; }).join('');
+  return `<div><a class="botao" href="#projetos">${ic('voltar')}Projetos</a></div>
+  <div class="cab"><div><h1>${esc(p.nome)}</h1><p class="mudo">${esc(p.cliente)}${p.telefone ? `, <a href="https://wa.me/${p.telefone.length <= 11 ? '55' : ''}${esc(p.telefone)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ''}${p.endereco ? '<br>' + esc(p.endereco) : ''}</p></div>${situacao(p)}</div>
+  ${ativo ? `<p class="nota ${p.atrasada ? 'ruim' : p.passouPrazo ? '' : 'bom'}">Prometido para ${dia(p.prometido)}. Previsão: ${dia(p.previsao)}.${p.atrasada ? ' A etapa atual passou da data.' : ''}</p>` : ''}
+  <div class="grade dois"><section class="cartao"><div class="linha"><h2>Etapas</h2><button class="botao" data-a="registrar" data-p="${p.id}">Onde parei</button></div><ol class="etapas">${etapas}</ol>${ed && ativo ? `<button class="botao" data-a="refazer" data-p="${p.id}">Refazer datas a partir de hoje</button>` : ''}</section>
+  <div class="grade">${m ? `<section class="cartao"><div class="linha"><h2>Dinheiro</h2><button class="botao" data-a="valor" data-p="${p.id}">${p.valor ? 'Mudar valor' : 'Definir valor'}</button></div>
+    <dl class="contas"><div><dt>Preço</dt><dd>${reais(m.valor)}</dd></div><div><dt>Gastos</dt><dd>${reais(-m.gastos)}</dd></div><div class="total"><dt>Sobra</dt><dd class="${m.sobra < 0 ? 'negativo' : ''}">${reais(m.sobra)}</dd></div><div><dt>Dias trabalhados</dt><dd>${m.dias}</dd></div>${m.porDia !== null ? `<div><dt>Sobra por dia até agora</dt><dd>${reais(m.porDia)}</dd></div>` : ''}<div><dt>Falta receber</dt><dd>${reais(m.aReceber)}</dd></div></dl>
+    <h2>Parcelas</h2><ul class="lista">${p.parcelas.map(x => `<li><div class="corpo">${esc(x.nome)}<small>${x.pagoEm ? 'recebida em ' + dia(x.pagoEm) : 'a receber'}</small></div><span class="valor ${x.pagoEm ? 'entra' : ''}">${reais(x.valor)}</span>${x.pagoEm ? `<button class="botao" data-a="desreceber" data-p="${p.id}" data-x="${x.id}">Desfazer</button>` : p.valor ? `<button class="botao" data-a="receber" data-p="${p.id}" data-x="${x.id}">Recebi</button>` : ''}</li>`).join('')}</ul>
+    <div class="linha"><h2>Gastos</h2><button class="botao" data-a="gasto" data-p="${p.id}">Lançar gasto</button></div>${p.listaGastos.length ? `<ul class="lista">${p.listaGastos.map(g => `<li><div class="corpo">${esc(g.descricao)}<small>${GASTOS[g.categoria]}, ${dia(g.data)}${g.foto ? `, <a href="${esc(rede.arquivo(g.foto))}" target="_blank" rel="noopener">ver nota</a>` : ''}</small></div><span class="valor">${reais(g.valor)}</span><button class="icone" data-a="apagar-gasto" data-x="${g.id}" aria-label="Apagar ${esc(g.descricao)}">${ic('lixo')}</button></li>`).join('')}</ul>` : '<p class="mudo">Nenhum gasto lançado.</p>'}</section>` : `<section class="cartao"><h2>Gastos</h2><button class="botao" data-a="gasto" data-p="${p.id}">Lançar gasto</button></section>`}
+  ${ed ? `<section class="cartao"><h2>Página do cliente</h2>${p.linkAtivo ? `<p>O link está ligado. Quem tiver o link vê as etapas, a previsão e as fotos liberadas, sem valores.</p><div class="acoes"><button class="botao forte" data-a="copiar" data-p="${p.id}">Enviar o link</button><button class="botao" data-a="ver-cliente" data-p="${p.id}">Ver como o cliente</button><button class="botao" data-a="link" data-v="novo" data-p="${p.id}">Trocar o link</button><button class="botao" data-a="link" data-v="desligar" data-p="${p.id}">Desligar</button></div>` : `<p>O cliente acompanha as etapas por um link, sem ver valores.</p><button class="botao forte" data-a="link" data-v="ligar" data-p="${p.id}">Ligar a página do cliente</button>`}</section>` : ''}</div></div>
+  <section class="cartao"><h2>Registros</h2>${p.registros.length ? p.registros.map(r => `<article class="registro"><p class="mudo">${quando(r.em)}, ${esc(r.por)}, ${ETAPAS[r.ordem - 1][0].toLowerCase()}</p>${r.proxima ? `<strong>${esc(r.proxima)}</strong>` : ''}${r.texto ? `<p>${esc(r.texto)}</p>` : ''}${midia(r)}${ed ? `<div class="acoes">${r.foto ? `<button class="botao" data-a="mostrar" data-x="${r.id}" data-v="${r.cliente ? '' : '1'}">${r.cliente ? 'Esconder do cliente' : 'Mostrar ao cliente'}</button>` : ''}<button class="botao" data-a="apagar-registro" data-x="${r.id}">Apagar</button></div>` : ''}</article>`).join('') : '<p class="mudo">Nenhum registro ainda.</p>'}</section>
+  ${ed ? `<div class="acoes"><button class="botao" data-a="editar" data-p="${p.id}">Editar projeto</button>${p.status === 'CANCELADO' ? `<button class="botao" data-a="status" data-v="ATIVO" data-p="${p.id}">Reativar projeto</button>` : ativo ? `<button class="botao ruim" data-a="status" data-v="CANCELADO" data-p="${p.id}">Cancelar projeto</button>` : ''}</div>` : ''}`;
+}
+const camposDias = (v = {}) => `<div class="dupla">${[['medicao', 'Medição e projeto', 2], ['compra', 'Compra do material', 3], ['producao', 'Produção', 7], ['instalacao', 'Instalação', 3]].map(([n, r, d]) => campo(n, r, { tipo: 'number', valor: v[n] ?? d, extra: 'min="1" max="120" required inputmode="numeric"' })).join('')}</div>`;
+function telaAgenda() {
+  const lista = Array.from({ length: 28 }, (_, i) => maisDias(D.hoje, i)).map(d => {
+    const e = D.projetos.filter(p => p.status === 'ATIVO').flatMap(p => p.etapas.filter(e => !e.concluidaEm && e.ordem < 9 && e.inicio <= d && e.fim >= d && !D.semProducao.includes(d)).map(e => ({ p, e })));
+    return { d, e, a: D.agenda.filter(a => a.data === d) };
+  }).filter(x => x.e.length || x.a.length || x.d === D.hoje);
+  return `<div class="cab"><h1>Agenda</h1><button class="botao forte" data-a="marcar">Marcar compromisso</button></div>
+  <div class="grade dois"><section class="cartao"><h2>Próximas quatro semanas</h2><div>${lista.map(x => `<div class="dia ${x.d === D.hoje ? 'hoje' : ''}"><time datetime="${x.d}">${dia(x.d)}<small>${x.d === D.hoje ? 'hoje' : semana(x.d)}</small></time><ul>${x.a.map(a => `<li><span><span class="etiqueta ${a.ocupaDia ? 'alerta' : ''}">${TIPOS[a.tipo]}</span> ${a.hora ? esc(a.hora) + ' ' : ''}${esc(a.titulo)}</span><button class="icone" data-a="desmarcar" data-x="${a.id}" aria-label="Desmarcar ${esc(a.titulo)}">${ic('lixo')}</button></li>`).join('')}${x.e.map(({ p, e }) => `<li><span><a href="#projeto/${p.id}">${esc(p.nome)}</a>: ${ETAPAS[e.ordem - 1][0].toLowerCase()}</span></li>`).join('') || (x.a.length ? '' : '<li class="mudo">Dia livre</li>')}</ul></div>`).join('')}</div></section>
+  <section class="cartao"><h2>Quando posso entregar?</h2><p class="mudo">Informe os dias úteis de cada parte. O cálculo respeita os projetos abertos, as folgas e os feriados nacionais.</p><form id="simular">${camposDias(simulado?.b)}<p class="erro" role="alert"></p><button class="botao forte" type="submit">Calcular a data</button></form>
+  ${simulado ? `<div class="parei"><p>Pode prometer a partir de</p><strong class="numero">${semana(simulado.r.entrega)}, ${dia(simulado.r.entrega)}</strong><p class="mudo">Corte em ${dia(simulado.r.corte)} e instalação em ${dia(simulado.r.instalacao)}, se o contrato fechar hoje.</p></div>` : ''}</section></div>`;
+}
+const mesTexto = ym => `${MESES[ym.slice(5) - 1]} de ${ym.slice(0, 4)}`;
+const outroMes = (ym, q) => { const d = new Date(Date.UTC(ym.slice(0, 4), ym.slice(5) - 1 + q, 1)); return d.toISOString().slice(0, 7); };
+const barra = (v, t, al) => `<div class="barra ${al ? 'alerta' : ''}" role="img" aria-label="${t ? Math.round(v / t * 100) : 0}%"><i data-w="${t ? Math.max(0, Math.min(100, v / t * 100)) : 0}"></i></div>`;
+function telaMes() {
+  const m = D.mes; if (!m) return '<section class="cartao"><h1>Mês</h1><p>Seu acesso não mostra os valores. Peça a permissão ao administrador.</p></section>';
+  const c = D.config, areceber = D.projetos.filter(p => p.status === 'ATIVO').flatMap(p => p.parcelas.filter(x => !x.pagoEm && x.valor).map(x => ({ p, x, quando: p.etapas[x.etapa - 1].fim }))).sort((a, b) => a.quando.localeCompare(b.quando));
+  return `<div class="cab"><h1>${mesTexto(m.ym)}</h1><div class="acoes"><button class="botao" data-a="mes" data-v="${outroMes(m.ym, -1)}">Mês anterior</button>${m.ym < D.hoje.slice(0, 7) ? `<button class="botao" data-a="mes" data-v="${outroMes(m.ym, 1)}">Próximo mês</button>` : ''}</div></div>
+  <div class="grade tres"><section class="cartao"><h2>Recebido</h2><p class="numero">${reais(m.recebido)}</p>${c.meta ? barra(m.recebido, c.meta) + `<p class="mudo">${m.recebido >= c.meta ? 'Meta alcançada' : `Faltam ${reais(c.meta - m.recebido)} para a meta de ${reais(c.meta)}`}</p>` : '<p class="mudo">Defina a meta do mês em Mais, Ajustes.</p>'}</section>
+  <section class="cartao"><h2>Retirada para a casa</h2><p class="numero">${reais(m.retirada)}</p>${c.custoMensal ? barra(m.retirada, c.custoMensal, m.retirada > c.custoMensal) + `<p class="mudo">${m.retirada > c.custoMensal ? `Passou ${reais(m.retirada - c.custoMensal)} do combinado` : `Combinado: ${reais(c.custoMensal)}`}</p>` : '<p class="mudo">Defina o valor combinado nos ajustes.</p>'}</section>
+  <section class="cartao"><h2>Em caixa hoje</h2><p class="numero ${m.caixa < 0 ? 'negativo' : ''}">${reais(m.caixa)}</p><p class="mudo">Outros gastos do mês: ${reais(m.gastos)}</p></section></div>
+  <div class="grade dois"><section class="cartao"><h2>Ainda a receber</h2>${areceber.length ? `<ul class="lista">${areceber.map(({ p, x, quando: q }) => `<li><div class="corpo"><a href="#projeto/${p.id}">${esc(p.nome)}</a><small>${esc(x.nome)}, previsto para ${dia(q)}</small></div><span class="valor">${reais(x.valor)}</span></li>`).join('')}</ul>` : '<p class="mudo">Nenhuma parcela aberta.</p>'}</section>
+  <section class="cartao"><h2>Teto do MEI em ${m.mei.ano}</h2>${barra(m.mei.total, m.mei.teto, m.mei.alerta)}<p>${reais(m.mei.total)} de ${reais(m.mei.teto)}</p>${m.mei.alerta ? '<p class="nota">Chegou ao ponto de aviso. Fale com o contador antes de fechar o próximo contrato.</p>' : ''}<p class="mudo">Soma o que foi recebido no ano. Confirme com o contador o valor oficial.</p></section></div>
+  <section class="cartao"><div class="cab"><h2>Lançamentos</h2><div class="acoes"><button class="botao" data-a="gasto">Lançar gasto</button>${D.demo ? '' : `<a class="botao" href="/api/planilha?mes=${m.ym}" download>Baixar planilha</a>`}</div></div>${m.lancamentos.length ? `<ul class="lista">${m.lancamentos.map(l => `<li><div class="corpo">${esc(l.nome)}<small>${dia(l.data)}, ${l.tipo === 'ENTRADA' ? 'recebimento' : GASTOS[l.tipo].toLowerCase()}${l.projeto ? ', ' + esc(l.projeto) : ''}</small></div><span class="valor ${l.valor > 0 ? 'entra' : ''}">${reais(l.valor)}</span>${l.id ? `<button class="icone" data-a="apagar-gasto" data-x="${l.id}" aria-label="Apagar ${esc(l.nome)}">${ic('lixo')}</button>` : ''}</li>`).join('')}</ul>` : '<p class="mudo">Nada lançado neste mês.</p>'}</section>`;
+}
+function telaMais() {
+  const adm = D.eu.papel === 'ADMIN';
+  return `<h1>Mais</h1><div class="grade dois"><section class="cartao"><h2>${esc(D.eu.nome)}</h2><p class="mudo">${esc(D.eu.email)}</p><div class="acoes"><button class="botao" data-a="trocar-senha">Trocar senha</button><button class="botao" data-a="sair">Sair</button></div></section>
+  <section class="cartao"><h2>Ajuda</h2><div class="acoes"><a class="botao" href="#manual">Como usar</a><a class="botao" href="#novidades">Novidades</a></div></section>
+  ${adm ? `<section class="cartao"><div class="linha"><h2>Ajustes da oficina</h2><button class="botao" data-a="ajustes">Mudar</button></div><dl class="contas"><div><dt>Meta do mês</dt><dd>${reais(D.config.meta)}</dd></div><div><dt>Retirada combinada</dt><dd>${reais(D.config.custoMensal)}</dd></div><div><dt>WhatsApp</dt><dd>${esc(D.config.whatsapp) || 'não informado'}</dd></div></dl></section>
+  <section class="cartao"><h2>Usuários</h2>${usuarios ? `<ul class="lista">${usuarios.map(u => `<li><div class="corpo">${esc(u.nome)}<small>${esc(u.email)}</small><span class="etiqueta ${u.status === 'PENDENTE' ? 'alerta' : u.status === 'ATIVO' ? '' : 'ruim'}">${u.status === 'PENDENTE' ? 'Espera aprovação' : u.status === 'BLOQUEADO' ? 'Bloqueado' : u.papel === 'ADMIN' ? 'Administrador' : 'Marceneiro'}</span>${u.pediuSenha ? ' <span class="etiqueta alerta">Esqueceu a senha</span>' : ''}</div><button class="botao" data-a="usuario" data-x="${u.id}">Abrir</button></li>`).join('')}</ul>` : '<p class="mudo">Abrindo a lista</p>'}</section>
+  ${D.reportes.length ? `<section class="cartao"><h2>Erros e sugestões</h2><ul class="lista">${D.reportes.map(r => `<li><div class="corpo">${esc(r.texto)}<small>${esc(r.por)}, ${quando(r.em)}</small></div></li>`).join('')}</ul></section>` : ''}
+  <section class="cartao"><h2>Quem fez o quê</h2>${D.historico.length ? `<ul class="lista">${D.historico.slice(0, 20).map(h => `<li><div class="corpo">${esc(h.oque)}<small>${esc(h.por)}, ${quando(h.em)}</small></div></li>`).join('')}</ul>` : '<p class="mudo">Nenhuma mudança ainda.</p>'}</section>` : ''}</div>`;
+}
+const telaNovidades = () => `<h1>Novidades</h1>${NOVIDADES.map(([v, t, l]) => `<section class="cartao manual"><h2>v${v}: ${t}</h2><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}`;
+const telaManual = () => `<h1>Como usar</h1><section class="cartao manual"><h2>Para quem está na oficina</h2><ol><li>Abra em Hoje. A tarefa do dia aparece em letras grandes.</li><li>Toque em Começar quando for trabalhar nela.</li><li>Vai parar no meio? Toque em Onde parei e deixe foto, áudio ou uma frase com a próxima coisa a fazer.</li><li>Acabou? Toque em Terminei esta etapa. A próxima aparece sozinha.</li></ol></section>
+  <section class="cartao manual"><h2>Para quem cuida da agenda</h2><ol><li>Antes de prometer um prazo, use Agenda, Quando posso entregar?</li><li>Crie o projeto com o valor e os dias de cada parte. As parcelas de 50%, 30% e 20% saem prontas.</li><li>Marque folgas e diárias fora na agenda. Elas saem da conta dos dias livres.</li><li>Se o trabalho atrasar, abra o projeto e toque em Refazer datas a partir de hoje.</li></ol></section>
+  <section class="cartao manual"><h2>Dinheiro</h2><ul><li>Toque em Recebi em cada parcela paga e lance os gastos no projeto, com a foto da nota.</li><li>O dinheiro que vai para a casa entra em Mês, Lançar gasto, Retirada para a casa.</li><li>Um dia conta como trabalhado quando alguém começa, registra ou termina uma etapa.</li></ul></section>
+  <section class="cartao manual"><h2>Página do cliente</h2><p>No projeto, ligue a página e envie o link. O cliente vê as etapas, a previsão e só as fotos que você liberar.</p></section>`;
+
+// ---------- desenho ----------
+const ABAS = [['hoje', 'Hoje'], ['projetos', 'Projetos'], ['agenda', 'Agenda'], ['mes', 'Mês'], ['mais', 'Mais']];
+let telaAnterior = '';
+function desenhar() {
+  const [nome = 'hoje', arg] = location.hash.slice(1).split('/'), t = { hoje: telaHoje, projetos: telaProjetos, projeto: () => telaProjeto(arg), agenda: telaAgenda, mes: telaMes, mais: telaMais, novidades: telaNovidades, manual: telaManual }[nome || 'hoje'] ?? telaHoje;
+  const ativa = nome === 'projeto' ? 'projetos' : ['novidades', 'manual'].includes(nome) ? 'mais' : nome || 'hoje', mudou = telaAnterior !== location.hash, y = scrollY;
+  app.innerHTML = `<header class="topo"><strong>${esc(D.config.oficina)}</strong><span class="quem">${esc(D.eu.nome)}</span><button class="icone" data-a="tema" aria-label="Trocar entre claro e escuro">${ic(document.documentElement.dataset.tema === 'escuro' ? 'sol' : 'lua')}</button></header>
+  <nav class="abas" aria-label="Principal">${ABAS.filter(([k]) => k !== 'mes' || D.mes).map(([k, r]) => `<a href="#${k}" ${k === ativa ? 'aria-current="page"' : ''}>${ic(k)}<span>${r}</span>${k === 'mais' && D.pendentes ? `<b aria-label="${D.pendentes} pendentes">${D.pendentes}</b>` : ''}</a>`).join('')}</nav><main class="tela">${t()}${rodape()}</main>`;
+  if (!mudou) { $('main').style.animation = 'none'; scrollTo(0, y); } else scrollTo(0, 0);
+  telaAnterior = location.hash; app.querySelectorAll('[data-w]').forEach(i => { i.style.width = i.dataset.w + '%'; });
+  document.title = `${$('main h1')?.textContent ?? 'Oficina'} | ${D.config.oficina}`;
+  if (ativa === 'mais' && nome === 'mais' && D.eu.papel === 'ADMIN' && !usuarios) rede.pedir('usuarios').then(l => { usuarios = l; if (location.hash === '#mais') desenhar(); }).catch(() => {});
+}
+addEventListener('hashchange', () => { if (!D) return; fechar(); usuarios = null; desenhar(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && D && !folha.open) carregar(); });
+
+function moldura(html) { app.innerHTML = `<div class="entrada"><p class="marca-app"><img src="/icone.svg" alt="">Oficina Cardoso</p>${html}${`<footer class="rodape"><p>Desenvolvido por __AUTOR__ · v${VERSAO}</p><p>© __ANO__ Móveis Cardoso. Todos os direitos reservados.</p></footer>`}</div>`; }
+function formEntrada(f) { const form = $('form', app); form.onsubmit = async ev => { ev.preventDefault(); const b = $('[type=submit]', form); b.disabled = true; $('.erro', form).textContent = ''; try { await f(Object.fromEntries(new FormData(form))); } catch (e) { const x = $('.erro', form); if (x) x.textContent = e.message; } finally { b.disabled = false; } }; }
+function telaEntrar(nota = '') {
+  const m = modoEntrada, email = campo('email', 'E-mail', { tipo: 'email', extra: 'required autocomplete="username"' }), senha = a => campo('senha', 'Senha', { tipo: 'password', dica: a === 'new-password' ? 'Pelo menos 8 caracteres' : '', extra: `required autocomplete="${a}"` });
+  const f = { entrar: ['Entrar', email + senha('current-password'), 'Entrar'], cadastro: ['Pedir acesso', campo('nome', 'Seu nome', { extra: 'required maxlength="60" autocomplete="name"' }) + email + senha('new-password'), 'Enviar pedido'], esqueci: ['Esqueci a senha', '<p class="mudo">O administrador recebe o aviso e passa uma senha provisória para você.</p>' + email, 'Avisar o administrador'] }[m];
+  moldura(`<section class="cartao"><h1>${f[0]}</h1>${nota ? `<p class="nota bom">${esc(nota)}</p>` : ''}<form>${f[1]}${pe(f[2])}</form><div class="links">${m === 'entrar' ? '<button data-a="modo" data-v="cadastro">Pedir acesso</button><button data-a="modo" data-v="esqueci">Esqueci a senha</button>' : '<button data-a="modo" data-v="entrar">Voltar para entrar</button>'}</div></section>`);
+  formEntrada(async v => { await rede.pedir(m, v); if (m === 'entrar') return carregar(); modoEntrada = 'entrar'; telaEntrar(m === 'cadastro' ? 'Pedido enviado. Assim que o administrador aprovar, você consegue entrar.' : 'Se o e-mail tiver conta, o administrador foi avisado.'); });
+}
+const camposSenha = campo('atual', 'Senha atual', { tipo: 'password', extra: 'required autocomplete="current-password"' }) + campo('nova', 'Senha nova', { tipo: 'password', dica: 'Pelo menos 8 caracteres', extra: 'required minlength="8" autocomplete="new-password"' });
+function telaSenha() { moldura(`<section class="cartao"><h1>Crie a sua senha</h1><p class="mudo">A senha provisória serve só para este primeiro acesso.</p><form>${camposSenha}${pe('Salvar a senha')}</form></section>`); formEntrada(async v => { await rede.pedir('senha', v); await carregar(); }); }
+
+// ---------- ações ----------
+const linkCliente = p => rede.link ? rede.link(p) : `${location.origin}/p/${p.token}`;
+const acoes = {
+  fechar, tentar: carregar, modo: b => { modoEntrada = b.dataset.v; telaEntrar(); },
+  tema: () => { const r = document.documentElement, t = r.dataset.tema === 'escuro' ? 'claro' : 'escuro'; r.dataset.tema = t; guardar('tema', t); desenhar(); },
+  sair: async () => { await rede.pedir('sair', {}); for (const k of Object.keys(localStorage)) if (k !== 'tema') guardar(k, null); D = usuarios = null; location.hash = ''; modoEntrada = 'entrar'; await carregar(); },
+  mes: async b => { mesVisto = b.dataset.v; await carregar(); },
+  comecar: b => enviar(`projetos/${b.dataset.p}/etapas/${b.dataset.e}/comecar`, {}, 'Bom trabalho'),
+  concluir: async b => { const e = projeto(b.dataset.p).etapas.find(x => x.id === b.dataset.e); if (await perguntar(`Terminou: ${ETAPAS[e.ordem - 1][0]}?`, `Confira antes: ${ETAPAS[e.ordem - 1][1].toLowerCase()}.`, 'Sim, terminei')) await enviar(`projetos/${b.dataset.p}/etapas/${b.dataset.e}/concluir`, {}, 'Etapa concluída'); },
+  reabrir: async b => { if (await perguntar('Reabrir etapa?', 'Ela volta a ser a etapa atual do projeto.', 'Reabrir')) await enviar(`projetos/${b.dataset.p}/etapas/${b.dataset.e}/reabrir`, {}, 'Etapa reaberta'); },
+  registrar: b => folhaRegistro(projeto(b.dataset.p)),
+  refazer: async b => { if (await perguntar('Refazer as datas?', 'As etapas abertas que ficaram para trás passam a contar de hoje. O prazo prometido não muda.', 'Refazer')) await enviar(`projetos/${b.dataset.p}/refazer`, {}, 'Datas refeitas'); },
+  datas: b => { const p = projeto(b.dataset.p), e = p.etapas.find(x => x.id === b.dataset.e); abrir(ETAPAS[e.ordem - 1][0], `<form><div class="dupla">${campo('inicio', 'Início', { tipo: 'date', valor: e.inicio, extra: 'required' })}${campo('fim', 'Fim', { tipo: 'date', valor: e.fim, extra: 'required' })}</div>${pe('Salvar datas')}</form>`, { enviar: v => enviar(`projetos/${p.id}/etapas/${e.id}/datas`, v, 'Datas salvas') }); },
+  novo: () => abrir('Novo projeto', `<form>${campo('nome', 'Nome do projeto', { extra: 'required maxlength="60" placeholder="Cozinha da Maria"' })}${campo('cliente', 'Cliente', { extra: 'required maxlength="80"' })}${campo('telefone', 'WhatsApp do cliente', { tipo: 'tel', extra: 'maxlength="20"' })}${campo('endereco', 'Endereço', { extra: 'maxlength="200"' })}${pode('dinheiro') ? campo('valor', 'Valor total', { tipo: 'dinheiro', dica: 'Pode deixar vazio e definir depois. Sem valor, o contrato não fecha.' }) : ''}${campo('inicio', 'Início', { tipo: 'date', valor: D.hoje, extra: 'required' })}<p class="mudo">Dias úteis de cada parte:</p>${camposDias()}${pe('Criar projeto')}</form>`, { rascunho: 'novo', enviar: async v => { if (Number.isNaN(v.valor)) throw new Erro('Valor inválido.'); const { id } = await rede.pedir('projetos', v); await carregar(); avisar('Projeto criado'); fechar(); location.hash = 'projeto/' + id; } }),
+  editar: b => { const p = projeto(b.dataset.p); abrir('Editar projeto', `<form>${campo('nome', 'Nome do projeto', { valor: p.nome, extra: 'required maxlength="60"' })}${campo('cliente', 'Cliente', { valor: p.cliente, extra: 'required maxlength="80"' })}${campo('telefone', 'WhatsApp do cliente', { tipo: 'tel', valor: p.telefone, extra: 'maxlength="20"' })}${campo('endereco', 'Endereço', { valor: p.endereco, extra: 'maxlength="200"' })}${campo('prometido', 'Prazo prometido ao cliente', { tipo: 'date', valor: p.prometido, extra: 'required' })}${campo('pedraEm', 'Data da pedra', { tipo: 'date', valor: p.pedraEm ?? '', dica: 'Os acabamentos ficam para o dia útil seguinte.' })}${pe('Salvar')}</form>`, { enviar: v => enviar('projetos/' + p.id, v, 'Projeto salvo') }); },
+  valor: b => { const p = projeto(b.dataset.p); abrir('Valor do projeto', `<form>${campo('valor', 'Valor total', { tipo: 'dinheiro', valor: p.valor || '', dica: 'As parcelas abertas são recalculadas: 50%, 30% e 20%.', extra: 'required' })}${pe('Salvar valor')}</form>`, { enviar: v => enviar(`projetos/${p.id}/valor`, v, 'Valor salvo') }); },
+  status: async b => { const c = b.dataset.v === 'CANCELADO'; if (await perguntar(c ? 'Cancelar o projeto?' : 'Reativar o projeto?', c ? 'Ele sai da agenda e a página do cliente é desligada. O dinheiro lançado continua na conta.' : 'Ele volta para a agenda com as datas antigas. Refaça as datas depois.', c ? 'Cancelar projeto' : 'Reativar', c)) await enviar(`projetos/${b.dataset.p}/status`, { status: b.dataset.v }); },
+  receber: b => { const p = projeto(b.dataset.p), x = p.parcelas.find(y => y.id === b.dataset.x); abrir('Recebimento', `<form><p>${esc(x.nome)}: <strong>${reais(x.valor)}</strong></p>${campo('data', 'Recebido em', { tipo: 'date', valor: D.hoje, extra: `required max="${D.hoje}"` })}${pe('Confirmar recebimento')}</form>`, { enviar: v => enviar(`projetos/${p.id}/parcelas/${x.id}/receber`, v, 'Recebimento lançado') }); },
+  desreceber: async b => { if (await perguntar('Desfazer o recebimento?', 'A parcela volta a ficar aberta.', 'Desfazer')) await enviar(`projetos/${b.dataset.p}/parcelas/${b.dataset.x}/receber`, { desfazer: true }); },
+  gasto: b => { const p = b.dataset.p && projeto(b.dataset.p); abrir('Lançar gasto', `<form>${p ? `<p class="mudo">${esc(p.nome)}</p>` : escolha('projetoId', 'Projeto', { '': 'Nenhum, é gasto geral', ...Object.fromEntries(D.projetos.filter(x => x.status === 'ATIVO').map(x => [x.id, x.nome])) })}${escolha('categoria', 'Tipo', GASTOS, p ? 'MATERIAL' : 'RETIRADA')}${campo('descricao', 'O que foi', { extra: 'required maxlength="120"' })}${campo('valor', 'Valor', { tipo: 'dinheiro', extra: 'required' })}${campo('data', 'Data', { tipo: 'date', valor: D.hoje, extra: `required max="${D.hoje}"` })}${campoFoto.replace('Foto', 'Foto da nota')}${pe('Lançar')}</form>`, { rascunho: 'gasto' + (p?.id ?? ''), enviar: async v => enviar('gastos', { ...v, projetoId: p?.id ?? v.projetoId, foto: await subirFoto(v.foto) }, 'Gasto lançado') }); },
+  'apagar-gasto': async b => { if (await perguntar('Apagar este gasto?', 'Ele sai do projeto e do mês.', 'Apagar', true)) await enviar(`gastos/${b.dataset.x}/apagar`, {}, 'Gasto apagado'); },
+  marcar: () => abrir('Marcar compromisso', `<form>${escolha('tipo', 'Tipo', TIPOS)}${campo('titulo', 'O que é', { extra: 'required maxlength="80"' })}<div class="dupla">${campo('data', 'Dia', { tipo: 'date', valor: D.hoje, extra: 'required' })}${campo('hora', 'Hora', { tipo: 'time' })}</div>${escolha('projetoId', 'Projeto', { '': 'Nenhum', ...Object.fromEntries(D.projetos.filter(x => x.status === 'ATIVO').map(x => [x.id, x.nome])) })}${marca('ocupaDia', 'Ocupa o dia inteiro da oficina')}<p class="mudo">Folga e diária fora sempre ocupam o dia.</p>${pe('Marcar')}</form>`, { rascunho: 'agenda', enviar: v => enviar('agenda', v, 'Marcado') }),
+  desmarcar: async b => { if (await perguntar('Desmarcar?', 'O compromisso sai da agenda.', 'Desmarcar', true)) await enviar(`agenda/${b.dataset.x}/apagar`, {}, 'Desmarcado'); },
+  link: async b => { const v = b.dataset.v; if (v !== 'ligar' && !await perguntar(v === 'novo' ? 'Trocar o link?' : 'Desligar a página?', 'O link que o cliente tem para de funcionar.', v === 'novo' ? 'Trocar' : 'Desligar', true)) return; await enviar(`projetos/${b.dataset.p}/link`, { ativo: v !== 'desligar', novo: v === 'novo' }, v === 'desligar' ? 'Página desligada' : 'Link pronto para enviar'); },
+  copiar: async b => { const p = projeto(b.dataset.p), url = linkCliente(p); try { if (navigator.share) await navigator.share({ title: p.nome, text: `Acompanhe o seu projeto: ${p.nome}`, url }); else { await navigator.clipboard.writeText(url); avisar('Link copiado'); } } catch (e) { if (e.name !== 'AbortError') abrir('Link do cliente', `<label class="campo">Copie e envie<input readonly value="${esc(url)}"></label>`); } },
+  'ver-cliente': async b => { const p = projeto(b.dataset.p), d = await rede.pedir('publico/' + p.token); abrir('Como o cliente vê', telaCliente(d, f => rede.arquivo(f))); },
+  mostrar: b => enviar(`registros/${b.dataset.x}/cliente`, { cliente: !!b.dataset.v }, b.dataset.v ? 'O cliente já pode ver' : 'Foto escondida'),
+  'apagar-registro': async b => { if (await perguntar('Apagar este registro?', 'A anotação, a foto e o áudio somem do projeto.', 'Apagar', true)) await enviar(`registros/${b.dataset.x}/apagar`, {}, 'Registro apagado'); },
+  reportar: () => abrir('Erro ou sugestão', `<form>${campo('texto', 'O que aconteceu, ou o que pode melhorar', { tipo: 'area', extra: 'required maxlength="1000"' })}${pe('Enviar')}</form>`, { rascunho: 'reporte', enviar: v => enviar('reportes', v, 'Enviado ao administrador') }),
+  'trocar-senha': () => abrir('Trocar senha', `<form>${camposSenha}${pe('Salvar a senha')}</form>`, { enviar: async v => { await rede.pedir('senha', v); avisar('Senha trocada. Os outros aparelhos foram desconectados.'); } }),
+  ajustes: () => { const c = D.config, dl = { 0: 'Nenhum', 1: 'Segunda', 2: 'Terça', 3: 'Quarta', 4: 'Quinta', 5: 'Sexta' }; abrir('Ajustes da oficina', `<form>${campo('oficina', 'Nome da oficina', { valor: c.oficina, extra: 'required maxlength="60"' })}${campo('whatsapp', 'WhatsApp da oficina', { tipo: 'tel', valor: c.whatsapp, dica: 'Com 55 e DDD. Aparece na página do cliente.' })}${campo('meta', 'Meta de recebimento no mês', { tipo: 'dinheiro', valor: c.meta })}${campo('custoMensal', 'Retirada combinada para a casa, por mês', { tipo: 'dinheiro', valor: c.custoMensal })}${campo('caixaInicial', 'Dinheiro em caixa ao começar a usar', { tipo: 'dinheiro', valor: c.caixaInicial })}${campo('alertaMei', 'Avisar quando o ano chegar a', { tipo: 'dinheiro', valor: c.alertaMei })}<div class="dupla">${campo('anteriorAno', 'Recebido antes do aplicativo, no ano', { tipo: 'number', valor: c.anteriorAno })}${campo('anteriorValor', 'Valor', { tipo: 'dinheiro', valor: c.anteriorValor })}</div>${escolha('diaLivre', 'Dia da semana sem produção', dl, c.diaLivre)}<p class="mudo">Serve para visitas, consertos e imprevistos. Vale para os projetos criados daqui em diante.</p>${pe('Salvar ajustes')}</form>`, { enviar: v => enviar('config', { ...v, diaLivre: Number(v.diaLivre) }, 'Ajustes salvos') }); },
+  usuario: b => { const u = usuarios.find(x => x.id === b.dataset.x), eu = u.id === D.eu.id, bt = (ac, t, k = '') => `<button class="botao ${k}" data-a="usuario-acao" data-x="${u.id}" data-v="${ac}">${t}</button>`;
+    abrir(u.nome, `<p class="mudo">${esc(u.email)}</p>${eu ? '' : u.status === 'PENDENTE' ? `<div class="acoes">${bt('aprovar', 'Aprovar acesso', 'forte')}${bt('apagar', 'Recusar', 'ruim')}</div>` : ''}<form>${campo('nome', 'Nome', { valor: u.nome, extra: 'required maxlength="60"' })}${eu || u.papel === 'ADMIN' ? '' : marca('dinheiro', 'Vê e lança o dinheiro', u.permissoes?.dinheiro) + marca('projetos', 'Cria e edita projetos', u.permissoes?.projetos)}${pe('Salvar')}</form>${eu || u.status === 'PENDENTE' ? '' : `<div class="acoes">${bt('redefinir', 'Gerar senha provisória')}${u.papel === 'ADMIN' ? bt('marceneiro', 'Tirar de administrador') : bt('admin', 'Tornar administrador')}${u.status === 'ATIVO' ? bt('bloquear', 'Bloquear', 'ruim') : bt('aprovar', 'Desbloquear')}</div>`}`,
+      { enviar: async v => { if (v.nome !== u.nome) await rede.pedir('usuarios/' + u.id, { acao: 'renomear', nome: v.nome }); if (!eu && u.papel !== 'ADMIN') await rede.pedir('usuarios/' + u.id, { acao: 'permissoes', dinheiro: v.dinheiro, projetos: v.projetos }); usuarios = null; await carregar(); avisar('Usuário salvo'); } }); },
+  'usuario-acao': async b => { const v = b.dataset.v; if (v !== 'aprovar' && !await perguntar('Confirmar?', { bloquear: 'A pessoa sai na hora e não entra mais.', apagar: 'O pedido de acesso é apagado.', redefinir: 'A senha atual deixa de valer.', admin: 'A pessoa passa a ver e mudar tudo.', marceneiro: 'A pessoa perde o acesso de administrador.' }[v], 'Confirmar', v === 'bloquear' || v === 'apagar')) return; const r = await rede.pedir('usuarios/' + b.dataset.x, v === 'admin' ? { acao: 'papel', papel: 'ADMIN' } : v === 'marceneiro' ? { acao: 'papel', papel: 'MARCENEIRO' } : { acao: v }); usuarios = null; fechar(); await carregar(); if (r.senha) abrir('Senha provisória', `<p>Passe esta senha para a pessoa. Ela só aparece agora e precisa ser trocada no primeiro acesso.</p><p class="numero">${esc(r.senha)}</p>`); else avisar('Pronto'); },
+};
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return;
+  b.disabled = true; try { await acoes[b.dataset.a](b); } catch (e) { avisar(e.message); if (!(e instanceof Erro)) console.error(e); } finally { b.disabled = false; }
+});
+document.addEventListener('submit', async ev => {
+  if (ev.target.id !== 'simular') return; ev.preventDefault(); const b = Object.fromEntries([...new FormData(ev.target)].map(([k, v]) => [k, Number(v)]));
+  try { simulado = { b, r: await rede.pedir('simular', b) }; desenhar(); } catch (e) { $('.erro', ev.target).textContent = e.message; }
+});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+carregar();

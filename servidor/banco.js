@@ -1,0 +1,31 @@
+// Guarda o estado em um arquivo JSON, gravado de forma atômica, com uma cópia por dia.
+import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, copyFileSync, readdirSync, unlinkSync, openSync, fsyncSync, closeSync } from 'node:fs';
+import { join } from 'node:path';
+import { estadoNovo, CONFIG } from '../lib/nucleo.js';
+
+export function abrirBanco(pasta) {
+  mkdirSync(join(pasta, 'arquivos'), { recursive: true });
+  mkdirSync(join(pasta, 'copias'), { recursive: true });
+  const arq = join(pasta, 'dados.json');
+  // Se o arquivo existir e estiver estragado, o erro sobe: melhor parar do que começar vazio por cima.
+  let estado = existsSync(arq) ? { ...estadoNovo(), ...JSON.parse(readFileSync(arq, 'utf8')) } : estadoNovo();
+  estado.config = { ...CONFIG, ...estado.config };
+
+  function gravar(novo, dia) {
+    const copia = join(pasta, 'copias', `${dia}.json`);
+    if (existsSync(arq) && !existsSync(copia)) {
+      copyFileSync(arq, copia);
+      for (const v of readdirSync(join(pasta, 'copias')).filter(f => /^\d{4}-\d\d-\d\d\.json$/.test(f)).sort().slice(0, -14)) unlinkSync(join(pasta, 'copias', v));
+    }
+    const tmp = arq + '.tmp', fd = openSync(tmp, 'w', 0o600);
+    try { writeFileSync(fd, JSON.stringify(novo)); fsyncSync(fd); } finally { closeSync(fd); }
+    renameSync(tmp, arq);
+    estado = novo;
+  }
+  return {
+    ler: () => estado,
+    /** Roda `f` sobre uma cópia; só grava se não houver erro. */
+    mudar(dia, f) { const novo = structuredClone(estado), r = f(novo); gravar(novo, dia); return r; },
+    pasta,
+  };
+}
