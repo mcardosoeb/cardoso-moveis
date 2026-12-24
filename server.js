@@ -3,11 +3,11 @@ import http from 'node:http';
 import { readFileSync, createReadStream, statSync, existsSync, writeFileSync, renameSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { abrirBanco } from './servidor/banco.js';
 import { criarAuth, publico, sha } from './servidor/auth.js';
-import { executar, visao, galeria, fotosSemDescricao, descreverFoto, paginaCliente, mes, pode, Falha } from './lib/nucleo.js';
+import { executar, visao, galeria, fotosSemDescricao, descreverFoto, juntarFoto, paginaCliente, mes, pode, Falha } from './lib/nucleo.js';
 import { hojeSP } from './lib/regras.js';
 import { estadoDemo } from './lib/demo.js';
 
@@ -104,13 +104,22 @@ export async function criarServidor({ pasta, admin, demo = false, proxy = false,
     }
 
     limitar('g' + ip, 600, 60e3);
-    // Descrição das fotos feita de fora: a chave só lista, abre e descreve fotos de trabalho ainda sem descrição.
+    // Descrição das fotos feita de fora: a chave só guarda foto nova e lista, abre e descreve as de trabalho ainda sem descrição.
     if (rota === '/api/descrever' || rota.startsWith('/api/descrever/')) {
       const dada = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
       if (String(chaveFotos).length < 32 || !timingSafeEqual(Buffer.from(sha(dada)), Buffer.from(sha(chaveFotos)))) { limitar('d' + ip, 20, 15 * 60e3); throw new Falha(404, 'Endereço não encontrado.'); }
       const faltam = fotosSemDescricao(banco.ler()), n = rota.slice(15);
       if (get && !n) return json({ faltam });
       if (get && faltam.includes(n)) return enviarArquivo(req, res, n);
+      if (req.method === 'POST' && n === 'nova') {
+        const c = await ler(req, 8e6), t = c.length > 12 && tipoReal(c);
+        if (t?.[0] !== 'f') throw new Falha(400, 'Envie uma foto (JPG, PNG ou WebP).');
+        // O nome sai do conteúdo: enviar a mesma foto outra vez não cria cópia.
+        const novo = `f${createHash('sha256').update(c).digest('hex').slice(0, 32)}.${t[1]}`, dest = join(pasta, 'arquivos', novo);
+        writeFileSync(dest + '.tmp', c, { mode: 0o600 }); renameSync(dest + '.tmp', dest);
+        banco.mudar(hoje(), st => juntarFoto(st, novo, url.searchParams.get('trabalho'), relogio().toISOString(), id()));
+        return json({ arquivo: novo });
+      }
       if (req.method !== 'POST' || n) throw new Falha(404, 'Foto não encontrada.');
       let b; try { b = JSON.parse((await ler(req, 64e3)).toString()); } catch (e) { throw e instanceof Falha ? e : new Falha(400, 'Pedido inválido.'); }
       banco.mudar(hoje(), st => descreverFoto(st, b, relogio().toISOString()));

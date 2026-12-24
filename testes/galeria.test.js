@@ -64,5 +64,9 @@ test('chave das fotos: fechada sem chave, só alcança foto sem descrição', as
   assert.equal((await json('descrever', { arquivo, descricao: 'Cozinha clara', marcas: ['cozinha'] }, com)).j.faltam, 0);
   assert.equal((await json('descrever', { arquivo, descricao: 'Outra' }, com)).s, 409); assert.equal((await json('descrever/' + arquivo, undefined, com)).s, 404);
   assert.equal((await json('galeria', undefined, { cookie })).j[0].descricao, 'Cozinha clara');
+  const outra = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(50, 1)]), nova = 'descrever/nova?trabalho=Cozinha%20antiga';
+  assert.equal((await json(nova, outra)).s, 404); assert.equal((await json(nova, Buffer.from('<script>alert(1)</script>'), com)).s, 400); assert.equal((await json('descrever/nova', outra, com)).s, 400);
+  const guardada = (await json(nova, outra, com)).j.arquivo; assert.deepEqual((await json('descrever', undefined, com)).j.faltam, [guardada]);
+  assert.equal((await json(nova, outra, com)).s, 409); assert.equal((await json('galeria', undefined, { cookie })).j.find(x => x.arquivo === guardada).trabalho, 'Cozinha antiga');
   for (const fraca of ['', 'curta']) assert.equal((await fetch(await subir(fraca) + 'descrever', { headers: { authorization: 'Bearer ' + fraca } })).status, 404);
 });
