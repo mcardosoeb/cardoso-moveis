@@ -28,10 +28,10 @@ export function criarAuth(banco, relogio) {
   const anotar = (st, por, oque) => { st.historico.push({ em: relogio().toISOString(), por, oque }); if (st.historico.length > 1000) st.historico.shift(); };
 
   return {
-    async primeiroAdmin(email, senha) {
+    async primeiroAdmin(email, senha, config = {}) {
       if (banco.ler().usuarios.some(u => u.papel === 'ADMIN')) return;
       const u = { id: randomBytes(8).toString('hex'), nome: 'Administrador', email: emailBom(email), senha: await cifrar(senhaBoa(senha)), papel: 'ADMIN', status: 'ATIVO', permissoes: {}, trocarSenha: true };
-      mudar(st => { st.usuarios.push(u); });
+      mudar(st => { st.usuarios.push(u); for (const k of Object.keys(st.config)) if (typeof config[k] === typeof st.config[k]) st.config[k] = config[k]; });
     },
     async entrar({ email, senha }) {
       email = String(email ?? '').trim().toLowerCase(); senha = String(senha ?? '').slice(0, 200);

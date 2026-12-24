@@ -31,7 +31,7 @@ export async function criarServidor({ pasta, admin, demo = false, proxy = false,
   const banco = abrirBanco(pasta), auth = criarAuth(banco, relogio);
   const hoje = () => hojeSP(relogio()), id = () => randomBytes(8).toString('hex'), token = () => randomBytes(24).toString('base64url');
   if (demo && !banco.ler().projetos.length) banco.mudar(hoje(), st => { Object.assign(st, { ...estadoDemo(hoje(), id, token), usuarios: st.usuarios }); });
-  if (admin?.email) await auth.primeiroAdmin(admin.email, admin.senha);
+  if (admin?.email) await auth.primeiroAdmin(admin.email, admin.senha, admin.config);
 
   const arquivos = new Map();
   function estatico(nome) {
@@ -168,7 +168,7 @@ export async function criarServidor({ pasta, admin, demo = false, proxy = false,
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const env = process.env, demo = env.DEMO === '1', producao = env.NODE_ENV === 'production';
-  let admin = { email: env.ADMIN_EMAIL, senha: env.ADMIN_SENHA };
+  let admin = { email: env.ADMIN_EMAIL, senha: env.ADMIN_SENHA, config: JSON.parse(env.CONFIG_INICIAL || '{}') };
   if (demo && !admin.email) admin = { email: 'demo@exemplo.com', senha: 'demonstracao' };
   const pasta = env.DATA_DIR ?? env.RAILWAY_VOLUME_MOUNT_PATH ?? join(AQUI, 'data', demo ? 'demo' : 'real');
   if (producao && !env.DATA_DIR && !env.RAILWAY_VOLUME_MOUNT_PATH) { console.error('Falta o volume: defina DATA_DIR. Sem ele, os dados somem a cada publicação.'); process.exit(1); }

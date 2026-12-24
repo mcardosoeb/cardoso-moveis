@@ -7,7 +7,7 @@ import { criarServidor } from '../server.js';
 
 async function subir(t, relogio) {
   const pasta = mkdtempSync(join(tmpdir(), 'oficina-'));
-  const s = await criarServidor({ pasta, admin: { email: 'adm@exemplo.com', senha: 'provisoria1' }, relogio });
+  const s = await criarServidor({ pasta, admin: { email: 'adm@exemplo.com', senha: 'provisoria1', config: { meta: 5, invasor: 1 } }, relogio });
   await new Promise(r => s.listen(0, '127.0.0.1', r));
   t.after(() => { s.closeAllConnections(); s.close(); rmSync(pasta, { recursive: true }); });
   const base = `http://127.0.0.1:${s.address().port}`;
@@ -29,7 +29,7 @@ test('sem login não lê nem grava; senha provisória obriga a troca', async t =
   assert.match(a.h.get('set-cookie'), /HttpOnly; SameSite=Lax/);
   assert.equal((await a.p('tudo')).s, 403);
   assert.equal((await a.p('senha', { atual: 'provisoria1', nova: 'definitiva1' })).s, 200);
-  const v = await a.p('tudo'); assert.equal(v.s, 200); assert.ok(!/"senha":|sessoes/.test(v.txt));
+  const v = await a.p('tudo'); assert.equal(v.s, 200); assert.equal(v.j.config.meta, 5); assert.equal(v.j.config.invasor, undefined); assert.ok(!/"senha":|sessoes/.test(v.txt));
   assert.ok(!readFileSync(join(x.pasta, 'dados.json'), 'utf8').includes('definitiva1'));
 });
 test('outro site não consegue gravar', async t => {
