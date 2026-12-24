@@ -30,4 +30,5 @@ test('parcela paga na versão antiga vira recebimento, uma única vez', () => {
   assert.deepEqual(p.recebimentos, [{ id: 'a', valor: 500, data: '2026-12-20', forma: 'OUTRO', obs: 'Entrada' }]);
   assert.ok(p.parcelas.every(x => !('pagoEm' in x)));
   assert.deepEqual(p.contratos, []);
+  assert.deepEqual(p.pecas, []);
 });

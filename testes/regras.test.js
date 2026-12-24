@@ -159,3 +159,19 @@ test('observação ao concluir fica na etapa certa e não vai para o cliente', (
   assert.ok(!/recado interno/.test(JSON.stringify(paginaCliente(st, p.token))));
   et(st, p, 2, 'concluir'); assert.equal(st.registros.length, 1);
 });
+test('medidas: qualquer um anota, muda e apaga; o cliente nunca vê', () => {
+  const st = estadoNovo(), p = criar(st), h = '2027-03-01';
+  const { nome, qtd } = { nome: 'Porta secreta', qtd: 2 };
+  faz(st, `projetos/${p.id}/pecas`, { movel: 'Aéreo', nome, qtd, largura: 397, altura: 717, profundidade: 18 }, h, marc);
+  const x = p.pecas[0]; assert.equal(x.largura, 397); assert.equal(x.obs, '');
+  for (const b of [{ nome: '' }, { nome, qtd: 0 }, { nome, largura: 1.5 }, { nome, altura: -1 }]) assert.throws(() => faz(st, `projetos/${p.id}/pecas`, b), status(400));
+  faz(st, `projetos/${p.id}/pecas/${x.id}`, { nome, qtd: 3 }, h, marc); assert.equal(p.pecas[0].qtd, 3); assert.equal(p.pecas[0].id, x.id);
+  faz(st, `projetos/${p.id}/link`, { ativo: true }); assert.ok(!/secreta|Aéreo/.test(JSON.stringify(paginaCliente(st, p.token))));
+  faz(st, `projetos/${p.id}/pecas/${x.id}/apagar`, {}, h, marc); assert.equal(p.pecas.length, 0);
+  assert.throws(() => faz(st, `projetos/${p.id}/pecas/${x.id}/apagar`), status(404));
+});
+test('lista de materiais só para quem vê o dinheiro', () => {
+  const st = estadoNovo(), h = '2027-03-01';
+  faz(st, 'gastos', { descricao: 'Chapa', categoria: 'MATERIAL', valor: 100, data: h }); faz(st, 'gastos', { descricao: 'Frete', categoria: 'TRANSPORTE', valor: 100, data: h });
+  assert.deepEqual(visao(st, admin, h).materiais.map(g => g.descricao), ['Chapa']); assert.equal(visao(st, marc, h).materiais, null);
+});
