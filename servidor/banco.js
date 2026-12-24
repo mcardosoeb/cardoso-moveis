@@ -16,6 +16,12 @@ export function abrirBanco(pasta) {
     estado.nomeRevisto = true;
   }
 
+  // Até a 1.0.1 o recebimento era só uma data na parcela. Agora cada entrada tem valor próprio.
+  for (const p of estado.projetos) if (!p.recebimentos) {
+    p.recebimentos = p.parcelas.filter(x => x.pagoEm).map(x => ({ id: x.id, valor: x.valor, data: x.pagoEm, forma: 'OUTRO', obs: x.nome }));
+    for (const x of p.parcelas) delete x.pagoEm;
+  }
+
   function gravar(novo, dia) {
     const copia = join(pasta, 'copias', `${dia}.json`);
     if (existsSync(arq) && !existsSync(copia)) {

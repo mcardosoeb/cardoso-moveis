@@ -11,6 +11,7 @@ const faz = (st, rota, b = {}, hoje = '2027-03-01', u = admin) => executar(st, '
 const cozinha = { nome: 'Cozinha', cliente: 'Ana Souza', valor: 3400000, medicao: 2, compra: 3, producao: 7, instalacao: 3, inicio: '2027-03-01' };
 const criar = (st, b = {}, h) => { const r = faz(st, 'projetos', { ...cozinha, ...b }, h); return st.projetos.find(p => p.id === r.id); };
 const et = (st, p, o, acao, b, h, u) => faz(st, `projetos/${p.id}/etapas/${p.etapas[o - 1].id}/${acao}`, b, h, u);
+const entrada = { valor: 1700000, data: '2027-03-01', forma: 'PIX' };
 const status = s => e => e instanceof Falha && e.status === s;
 
 test('cozinha de referência cabe em 15 dias úteis', () => {
@@ -46,7 +47,7 @@ test('não conclui o contrato sem orçamento e avisa entrada não paga', () => {
   assert.throws(() => et(st, s, 1, 'concluir', { confirmar: true }), status(409));
   const p = criar(st);
   assert.throws(() => et(st, p, 1, 'concluir'), e => e.extra.confirmar === 'Concluir mesmo assim');
-  faz(st, `projetos/${p.id}/parcelas/${p.parcelas[0].id}/receber`, { data: '2027-03-01' });
+  faz(st, `projetos/${p.id}/recebimentos`, entrada);
   et(st, p, 1, 'concluir'); assert.equal(p.etapas[0].concluidaEm, '2027-03-01');
 });
 test('trava de produção alerta antes do segundo corte', () => {
@@ -81,7 +82,7 @@ test('parcelas 50/30/20 somam o total e a sobra por dia sai certa', () => {
 });
 test('mudar o valor respeita o que já foi pago', () => {
   const st = estadoNovo(), p = criar(st);
-  faz(st, `projetos/${p.id}/parcelas/${p.parcelas[0].id}/receber`, { data: '2027-03-01' });
+  faz(st, `projetos/${p.id}/recebimentos`, entrada);
   faz(st, `projetos/${p.id}/valor`, { valor: 4000000 });
   assert.equal(p.parcelas[0].valor, 1700000); assert.equal(p.parcelas.reduce((s, x) => s + x.valor, 0), 4000000);
   assert.throws(() => faz(st, `projetos/${p.id}/valor`, { valor: 1000 }), status(400));
@@ -89,7 +90,7 @@ test('mudar o valor respeita o que já foi pago', () => {
 test('mês: caixa, retirada e teto do MEI', () => {
   const st = estadoNovo(); st.config.anteriorValor = 3400000;
   const p = criar(st);
-  faz(st, `projetos/${p.id}/parcelas/${p.parcelas[0].id}/receber`, { data: '2027-03-01' });
+  faz(st, `projetos/${p.id}/recebimentos`, entrada);
   faz(st, 'gastos', { descricao: 'Casa', categoria: 'RETIRADA', valor: 1000000, data: '2027-03-01' });
   const m = mes(st, '2027-03', '2027-03-31');
   assert.equal(m.recebido, 1700000); assert.equal(m.retirada, 1000000); assert.equal(m.gastos, 0); assert.equal(m.caixa, 700000);
@@ -98,8 +99,8 @@ test('mês: caixa, retirada e teto do MEI', () => {
 });
 test('sem permissão não vê nem mexe no dinheiro', () => {
   const st = estadoNovo(), p = criar(st), v = visao(st, marc, '2027-03-01');
-  assert.equal(v.mes, null); assert.ok(!/3400000|"parcelas"|"meta"/.test(JSON.stringify(v)));
-  assert.throws(() => faz(st, `projetos/${p.id}/parcelas/${p.parcelas[0].id}/receber`, { data: '2027-03-01' }, '2027-03-01', marc), status(403));
+  assert.equal(v.mes, null); assert.ok(!/3400000|"parcelas"|"recebimentos"|"meta"/.test(JSON.stringify(v)));
+  assert.throws(() => faz(st, `projetos/${p.id}/recebimentos`, entrada, '2027-03-01', marc), status(403));
   assert.throws(() => faz(st, 'gastos', { descricao: 'x', categoria: 'OUTRO', valor: 1, data: '2027-03-01' }, '2027-03-01', marc), status(403));
   assert.throws(() => faz(st, 'config', {}, '2027-03-01', marc), status(403));
   assert.throws(() => faz(st, 'projetos', cozinha, '2027-03-01', marc), status(403));
@@ -124,4 +125,37 @@ test('agenda sabe os dias sem produção', () => {
 });
 test('demonstração monta em qualquer dia do ano', () => {
   for (let i = 0; i < 366; i += 5) { const h = R.somaDias('2026-12-20', i); const st = estadoDemo(h, id, token); assert.equal(st.projetos.length, 3); assert.ok(visao(st, admin, h).tarefas.length); }
+});
+
+test('recebimento parcial cobre as parcelas na ordem e pode ser apagado', () => {
+  const st = estadoNovo(), p = criar(st), ver = () => visao(st, admin, '2027-03-05').projetos[0];
+  const receber = (valor, dia, b) => faz(st, `projetos/${p.id}/recebimentos`, { valor, data: dia, forma: 'PIX', ...b }, '2027-03-05');
+  receber(1000000, '2027-03-01', { obs: 'Sinal' });
+  assert.equal(ver().parcelas[0].pagoEm, null); assert.equal(ver().parcelas[0].recebido, 1000000); assert.equal(ver().dinheiro.aReceber, 2400000);
+  assert.throws(() => et(st, p, 1, 'concluir'), /por inteiro/);
+  receber(900000, '2027-03-03');
+  assert.deepEqual(ver().parcelas.map(x => [x.pagoEm, x.recebido]), [['2027-03-03', 1700000], [null, 200000], [null, 0]]);
+  assert.throws(() => receber(1600000, '2027-03-04'), e => e.extra.confirmar === 'Lançar mesmo assim');
+  assert.throws(() => receber(1, '2027-03-06'), status(400)); assert.throws(() => receber(0, '2027-03-04'), status(400));
+  assert.throws(() => faz(st, `projetos/${p.id}/valor`, { valor: 1800000 }), status(400));
+  faz(st, `projetos/${p.id}/valor`, { valor: 4000000 });
+  assert.equal(ver().parcelas[0].valor, 1700000); assert.equal(ver().dinheiro.aReceber, 2100000);
+  assert.equal(mes(st, '2027-03', '2027-03-31').recebido, 1900000);
+  faz(st, `projetos/${p.id}/recebimentos/${p.recebimentos[1].id}/apagar`, {});
+  assert.equal(ver().dinheiro.recebido, 1000000);
+  assert.throws(() => faz(st, `projetos/${p.id}/recebimentos/${p.recebimentos[0].id}/apagar`, {}, '2027-03-05', marc), status(403));
+});
+test('projeto sem valor aceita sinal', () => {
+  const st = estadoNovo(), p = criar(st, { valor: 0 });
+  faz(st, `projetos/${p.id}/recebimentos`, { ...entrada, valor: 50000 });
+  const v = visao(st, admin, '2027-03-01').projetos[0]; assert.equal(v.dinheiro.recebido, 50000); assert.equal(v.dinheiro.aReceber, 0); assert.ok(v.parcelas.every(x => !x.pagoEm));
+});
+test('observação ao concluir fica na etapa certa e não vai para o cliente', () => {
+  const st = estadoNovo(), p = criar(st);
+  faz(st, `projetos/${p.id}/link`, { ativo: true });
+  assert.throws(() => et(st, p, 1, 'concluir', { texto: 'recado interno' }), status(409)); assert.equal(st.registros.length, 0);
+  et(st, p, 1, 'concluir', { texto: 'recado interno', foto: 'f' + 'b'.repeat(32) + '.jpg', cliente: true, confirmar: true }, '2027-03-01', marc);
+  assert.equal(st.registros[0].ordem, 1); assert.equal(st.registros[0].final, true); assert.equal(st.registros[0].cliente, false);
+  assert.ok(!/recado interno/.test(JSON.stringify(paginaCliente(st, p.token))));
+  et(st, p, 2, 'concluir'); assert.equal(st.registros.length, 1);
 });

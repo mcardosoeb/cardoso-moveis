@@ -22,3 +22,4 @@ Aplicativo de gestão da marcenaria. Interface e textos em português do Brasil,
 - Parcelas de 50% no contrato, 30% com os móveis prontos e 20% no fim da instalação.
 - A pedra não é serviço da oficina: os acabamentos ficam para o dia útil seguinte a ela.
 - Página do cliente na primeira versão. Fora dela: nota fiscal, plano de corte, estoque e cobrança automática.
+- Recebimento tem valor livre (`recebimentos` no projeto) e abate as parcelas na ordem; `pagoEm` da parcela é calculado, nunca gravado.
