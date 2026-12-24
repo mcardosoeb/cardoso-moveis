@@ -29,4 +29,5 @@ test('parcela paga na versão antiga vira recebimento, uma única vez', () => {
   const p = abrirBanco(pasta).ler().projetos[0];
   assert.deepEqual(p.recebimentos, [{ id: 'a', valor: 500, data: '2026-12-20', forma: 'OUTRO', obs: 'Entrada' }]);
   assert.ok(p.parcelas.every(x => !('pagoEm' in x)));
+  assert.deepEqual(p.contratos, []);
 });

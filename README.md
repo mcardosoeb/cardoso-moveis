@@ -28,8 +28,8 @@ Cada envio para `main` publica de novo. Use sempre **uma** réplica: os dados fi
 
 ## Dados e cópias
 
-- `dados.json`: tudo, menos as fotos e os áudios. A gravação é atômica.
+- `dados.json`: tudo, menos as fotos, os áudios e os contratos. A gravação é atômica.
 - `copias/`: uma cópia por dia de uso, dos últimos 14 dias.
-- `arquivos/`: fotos e áudios.
+- `arquivos/`: fotos, áudios e contratos.
 
 Para voltar a uma cópia, pare o serviço, troque `dados.json` pelo arquivo do dia e inicie de novo. As cópias ficam no mesmo volume; guarde uma fora dele de vez em quando.

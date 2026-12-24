@@ -1,5 +1,5 @@
 /* VOZ: direta, de quem trabalha com as mãos. Uma tarefa por vez.
-   IDEIA: a trena. As nove etapas são marcas de medida que vão sendo preenchidas.
+   IDEIA: uma linha de progresso limpa. As nove etapas são trechos que vão sendo preenchidos.
    IMAGEM: a oficina de dia, etiqueta colada na peça, letra que se lê de longe.
    CORES E FONTE: painel claro, cartões brancos, petróleo #0E5E6F. Inter.
    LAYOUT: celular primeiro, abas embaixo; menu do lado no computador. */
@@ -44,9 +44,9 @@ main.tela > * { min-width: 0; }
 .botao:hover { filter: brightness(.96); } .botao.forte { background: var(--destaque); color: var(--sobre); } .botao.ruim { background: var(--ruim-f); color: var(--ruim); } .botao.cheio { width: 100%; } .botao.grande { min-height: 60px; font-size: 1.12rem; }
 .acoes { display: flex; flex-wrap: wrap; gap: 10px; } .acoes > .botao { flex: 1 1 auto; }
 
-.trena { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; height: 22px; align-items: end; }
-.trena i { height: 12px; background: var(--linha); } .trena i:first-child { border-radius: 4px 0 0 4px; } .trena i:last-child { border-radius: 0 4px 4px 0; }
-.trena i.feita { background: var(--destaque); } .trena i.agora { height: 22px; background: repeating-linear-gradient(90deg, var(--destaque) 0 2px, transparent 2px 7px); border-bottom: 5px solid var(--destaque); }
+.progresso { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.progresso i { height: 10px; border-radius: 5px; background: var(--linha); }
+.progresso i.feita { background: var(--destaque); } .progresso i.agora { background: var(--suave); box-shadow: inset 0 0 0 2px var(--destaque); }
 
 .tarefa { border-color: var(--destaque); border-width: 2px; padding: 22px 18px; gap: 16px; }
 .tarefa .etapa { font-size: clamp(1.9rem, 8vw, 2.7rem); font-weight: 750; line-height: 1.06; letter-spacing: -.035em; }
@@ -55,7 +55,7 @@ main.tela > * { min-width: 0; }
 .miniatura { width: 100%; max-height: 260px; object-fit: cover; border-radius: 10px; display: block; } audio { width: 100%; height: 44px; }
 
 .lista { list-style: none; padding: 0; display: grid; } .lista > li { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--linha); } .lista > li:first-child { border-top: 0; padding-top: 2px; } .lista .corpo { flex: 1; min-width: 0; } .lista small { display: block; color: var(--mudo); } .lista .valor { font-weight: 600; white-space: nowrap; } .lista .valor.entra { color: var(--bom); }
-.pj { color: inherit; text-decoration: none; transition: border-color .15s; } .pj:hover { border-color: var(--destaque); } .linha { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.pj { color: inherit; text-decoration: none; transition: border-color .15s; } .pj:hover { border-color: var(--destaque); } .pj .linha > span { flex: none; } .pj .linha > span:first-child { flex: 0 1 auto; } .linha { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 
 .etapas { list-style: none; padding: 0; } .etapas li { display: grid; grid-template-columns: 30px 1fr auto; gap: 4px 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--linha); } .etapas li:first-child { border-top: 0; }
 .etapas .n { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: .9rem; border: 1.5px solid var(--campo); color: var(--mudo); } .etapas .feita .n { background: var(--destaque); border-color: var(--destaque); color: var(--sobre); } .etapas .agora .n { border: 2.5px solid var(--destaque); color: var(--destaque); }

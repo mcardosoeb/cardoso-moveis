@@ -22,6 +22,9 @@ export function abrirBanco(pasta) {
     for (const x of p.parcelas) delete x.pagoEm;
   }
 
+  // Contratos guardados existem desde a 1.2.0.
+  for (const p of estado.projetos) p.contratos ??= [];
+
   function gravar(novo, dia) {
     const copia = join(pasta, 'copias', `${dia}.json`);
     if (existsSync(arq) && !existsSync(copia)) {
