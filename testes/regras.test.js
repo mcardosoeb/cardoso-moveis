@@ -11,7 +11,8 @@ const faz = (st, rota, b = {}, hoje = '2027-03-01', u = admin) => executar(st, '
 const cozinha = { nome: 'Cozinha', cliente: 'Ana Souza', valor: 3400000, medicao: 2, compra: 3, producao: 7, instalacao: 3, inicio: '2027-03-01' };
 const novo = (st, b = {}, h) => { const r = faz(st, 'projetos', { ...cozinha, ...b }, h); return st.projetos.find(p => p.id === r.id); };
 /** Projeto já aprovado pelo cliente, pronto para o contrato. */
-const criar = (st, b, h) => { const p = novo(st, b, h); if (p.valor) for (const o of [1, 2]) et(st, p, o, 'concluir', {}, h); return p; };
+const criar = (st, b, h) => { const p = novo(st, b, h); if (p.valor) { et(st, p, 1, 'concluir', {}, h); aprovar(st, p, b, h); } return p; };
+const aprovar = (st, p, b, h) => et(st, p, 2, 'concluir', { ...cozinha, ...b }, h);
 const et = (st, p, o, acao, b, h, u) => faz(st, `projetos/${p.id}/etapas/${p.etapas[o - 1].id}/${acao}`, b, h, u);
 const entrada = { valor: 1700000, data: '2027-03-01', forma: 'PIX' };
 const status = s => e => e instanceof Falha && e.status === s;
@@ -195,7 +196,8 @@ test('contrato só entra depois da aprovação do cliente', () => {
   assert.throws(() => faz(st, `projetos/${p.id}/contratos`, doc), status(409)); assert.throws(() => et(st, p, 2, 'comecar'), status(409));
   assert.throws(() => rota(st, p, 'enviar', {}, '2027-03-01', marc), status(403)); assert.throws(() => et(st, p, 2, 'concluir', {}, '2027-03-01', marc), status(403));
   rota(st, p, 'enviar'); assert.ok(ver('2027-03-09').enviadoEm); assert.equal(ver('2027-03-09').atrasada, false);
-  et(st, p, 2, 'concluir', {}, '2027-03-10');
+  assert.equal(p.etapas[2].inicio, null); assert.throws(() => et(st, p, 2, 'concluir'), /Data de início/); assert.throws(() => aprovar(st, p, { producao: 0 }), /produção/);
+  aprovar(st, p, { inicio: '2027-03-10' }, '2027-03-10');
   assert.equal(p.propostas[0].resposta, 'APROVADA'); assert.equal(ver('2027-03-10').enviadoEm, null);
   assert.equal(p.etapas[2].inicio, '2027-03-10'); assert.equal(p.prometido, p.etapas[8].fim); assert.equal(ver('2027-03-10').passouPrazo, false);
   faz(st, `projetos/${p.id}/contratos`, doc); assert.equal(p.contratos.length, 1);
@@ -203,7 +205,7 @@ test('contrato só entra depois da aprovação do cliente', () => {
 test('orçamento sem aprovação não ocupa a oficina; ao aprovar, pega os dias livres', () => {
   const st = estadoNovo(), a = novo(st), livre = simular(st, cozinha, '2027-03-01').corte, b = criar(st, { nome: 'Rack' });
   assert.equal(b.etapas[5].inicio, livre);
-  for (const o of [1, 2]) et(st, a, o, 'concluir');
+  et(st, a, 1, 'concluir'); aprovar(st, a);
   assert.ok(a.etapas[5].inicio > b.etapas[8].fim); assert.equal(visao(st, admin, '2027-03-01').conflitos.length, 0);
 });
 test('pedido de mudança e valor novo pedem outra aprovação', () => {
@@ -213,9 +215,9 @@ test('pedido de mudança e valor novo pedem outra aprovação', () => {
   assert.equal(p.etapas[0].concluidaEm, null); assert.equal(p.propostas[0].resposta, 'MUDANCA'); assert.equal(st.registros[0].proxima, 'Trocar a cor');
   valor(3000000); et(st, p, 1, 'concluir'); rota(st, p, 'enviar');
   valor(3100000); assert.equal(visao(st, admin, '2027-03-01').projetos[0].enviadoEm, null);
-  et(st, p, 2, 'concluir'); assert.equal(p.propostas.at(-1).valor, 3100000);
+  aprovar(st, p); assert.equal(p.propostas.at(-1).valor, 3100000);
   assert.throws(() => valor(2900000), e => e.extra.confirmar === 'Mudar o valor'); valor(2900000, { confirmar: true });
-  assert.equal(p.etapas[1].concluidaEm, null); et(st, p, 2, 'concluir'); et(st, p, 3, 'concluir', { confirmar: true });
+  assert.equal(p.etapas[1].concluidaEm, null); aprovar(st, p); et(st, p, 3, 'concluir', { confirmar: true });
   valor(3000000); assert.ok(p.etapas[1].concluidaEm);
 });
 test('valor enviado e pedido de mudança não aparecem para o cliente nem para quem não vê o dinheiro', () => {
@@ -224,4 +226,11 @@ test('valor enviado e pedido de mudança não aparecem para o cliente nem para q
   assert.ok(!/3400000|propostas/.test(JSON.stringify(visao(st, marc, '2027-03-01'))));
   const c = paginaCliente(st, p.token); assert.equal(c.previsao, null); assert.ok(!/3400000/.test(JSON.stringify(c)));
   rota(st, p, 'mudanca', { texto: 'pedido interno' }); assert.ok(!/pedido interno/.test(JSON.stringify(paginaCliente(st, p.token))));
+});
+test('orçamento é criado sem data e pode ser editado sem prazo', () => {
+  const st = estadoNovo(), r = faz(st, 'projetos', { nome: 'Rack', cliente: 'Ana Souza' }), p = st.projetos[0], h = '2027-04-01', v = visao(st, admin, h);
+  assert.equal(p.id, r.id); assert.equal(p.prometido, null); assert.equal(v.projetos[0].previsao, null); assert.equal(v.projetos[0].atrasada, false); assert.deepEqual(v.ocupacao, []);
+  faz(st, `projetos/${p.id}`, { nome: 'Rack', cliente: 'Ana Souza', pedraEm: '2027-05-03' }); assert.equal(p.etapas[9].inicio, null);
+  for (const x of ['refazer', `etapas/${p.etapas[0].id}/datas`]) assert.throws(() => faz(st, `projetos/${p.id}/${x}`, { inicio: h, fim: h }), status(409));
+  faz(st, `projetos/${p.id}/status`, { status: 'CANCELADO' }); visao(st, admin, h);
 });
