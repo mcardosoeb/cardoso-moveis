@@ -13,7 +13,7 @@ const ETAPAS = [
 const TIPOS = { MEDICAO: 'Medição', ENTREGA: 'Entrega', PEDRA: 'Pedra', DIARIA: 'Diária fora', FOLGA: 'Folga', OUTRO: 'Outro' };
 const FORMAS = { PIX: 'Pix', DINHEIRO: 'Dinheiro', CARTAO: 'Cartão', TRANSFERENCIA: 'Transferência', OUTRO: 'Outra' };
 const GASTOS = { MATERIAL: 'Material', TRANSPORTE: 'Transporte', OFICINA: 'Gasto da oficina', RETIRADA: 'Retirada para a casa', IMPOSTO: 'Imposto', OUTRO: 'Outro' };
-const NOVIDADES = [['1.5.2', 'Fotos antigas na galeria', ['O Claude também pode guardar fotos na galeria, a pedido do administrador']], ['1.5.1', 'Logo nova', ['A logo da Móveis Cardoso no aplicativo e no ícone do celular', 'No iPhone, apague o ícone antigo e adicione de novo à Tela de Início para ver a logo']], ['1.5.0', 'Galeria', ['Todas as fotos do aplicativo em um lugar só, com pesquisa', 'Procure pelo que aparece na foto: cozinha, ripado, painel de TV', 'Descrição e palavras de busca em cada foto, que você pode mudar', 'Guarde também as fotos dos trabalhos antigos', 'Veja as fotos por projeto e as fotos parecidas']], ['1.4.0', 'Calendário com os serviços em andamento', ['Ao criar um projeto, o calendário mostra os dias em que a oficina já está ocupada', 'Toque em um dia para ver qual serviço está nele', 'A previsão de corte e de entrega aparece antes de criar o projeto']], ['1.3.0', 'Tela própria para o computador', ['No computador, menu na lateral, que pode ser recolhido', 'Projetos em lista ou em colunas, por etapa', 'Projeto em duas áreas, com o dinheiro, o cliente e o histórico sempre à vista', 'Telas de orçamentos, clientes e materiais', 'Medidas e peças anotadas no projeto, também pelo celular']], ['1.2.0', 'Contrato guardado no projeto', ['Enviar o contrato assinado, em PDF ou em fotos, e abrir quando precisar', 'Só quem vê o dinheiro abre o contrato', 'Linha de progresso mais limpa, com o número da etapa']], ['1.1.0', 'Recebimentos e observações', ['Lançar recebimento, no projeto e no Mês: qualquer valor, com data, forma e observação', 'Um pagamento parcial abate as parcelas na ordem do contrato', 'Observação e foto ao concluir uma etapa']], ['1.0.1', 'Nome novo', ['O aplicativo agora se chama Marcenaria Cardoso']], ['1.0.0', 'Primeira versão', ['Tarefa do dia em uma tela só', 'Onde parei, com foto e áudio', 'Nove etapas com datas calculadas em dias úteis', 'Aviso antes de começar dois projetos no corte', 'Agenda com a próxima data livre', 'Dinheiro por projeto e fechamento do mês', 'Página para o cliente acompanhar']]];
+const NOVIDADES = [['1.8.0', 'Cadastro de clientes', ['Ao criar um projeto, primeiro você escolhe o cliente no cadastro', 'Cliente novo é cadastrado na hora, com WhatsApp e endereço, e o projeto continua em seguida', 'O endereço do cliente fica separado do endereço da obra', 'Cada cliente tem uma ficha com os projetos dele', 'Os clientes dos projetos que já existiam entraram no cadastro. Falta completar o endereço deles']], ['1.5.2', 'Fotos antigas na galeria', ['O Claude também pode guardar fotos na galeria, a pedido do administrador']], ['1.5.1', 'Logo nova', ['A logo da Móveis Cardoso no aplicativo e no ícone do celular', 'No iPhone, apague o ícone antigo e adicione de novo à Tela de Início para ver a logo']], ['1.5.0', 'Galeria', ['Todas as fotos do aplicativo em um lugar só, com pesquisa', 'Procure pelo que aparece na foto: cozinha, ripado, painel de TV', 'Descrição e palavras de busca em cada foto, que você pode mudar', 'Guarde também as fotos dos trabalhos antigos', 'Veja as fotos por projeto e as fotos parecidas']], ['1.4.0', 'Calendário com os serviços em andamento', ['Ao criar um projeto, o calendário mostra os dias em que a oficina já está ocupada', 'Toque em um dia para ver qual serviço está nele', 'A previsão de corte e de entrega aparece antes de criar o projeto']], ['1.3.0', 'Tela própria para o computador', ['No computador, menu na lateral, que pode ser recolhido', 'Projetos em lista ou em colunas, por etapa', 'Projeto em duas áreas, com o dinheiro, o cliente e o histórico sempre à vista', 'Telas de orçamentos, clientes e materiais', 'Medidas e peças anotadas no projeto, também pelo celular']], ['1.2.0', 'Contrato guardado no projeto', ['Enviar o contrato assinado, em PDF ou em fotos, e abrir quando precisar', 'Só quem vê o dinheiro abre o contrato', 'Linha de progresso mais limpa, com o número da etapa']], ['1.1.0', 'Recebimentos e observações', ['Lançar recebimento, no projeto e no Mês: qualquer valor, com data, forma e observação', 'Um pagamento parcial abate as parcelas na ordem do contrato', 'Observação e foto ao concluir uma etapa']], ['1.0.1', 'Nome novo', ['O aplicativo agora se chama Marcenaria Cardoso']], ['1.0.0', 'Primeira versão', ['Tarefa do dia em uma tela só', 'Onde parei, com foto e áudio', 'Nove etapas com datas calculadas em dias úteis', 'Aviso antes de começar dois projetos no corte', 'Agenda com a próxima data livre', 'Dinheiro por projeto e fechamento do mês', 'Página para o cliente acompanhar']]];
 const IC = {
   orcamentos: '<path d="M6 3h9l4 4v14H6zM14.5 3v5H19M9 12h7M9 16h5"/>', clientes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.1.8 3.5 2.7 3.5 5.4"/>', materiais: '<path d="M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/>',
   galeria: '<path d="M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5"/><circle cx="15.5" cy="9" r="1.5"/>',
@@ -61,16 +61,17 @@ async function carregar() {
   }
   desenhar();
 }
-/** Envia; se o servidor pedir confirmação, pergunta e reenvia. */
+/** Envia e devolve a resposta; se o servidor pedir confirmação, pergunta e reenvia. Falso quando a pessoa desiste. */
 async function enviar(rota, corpo = {}, ok) {
-  try { await rede.pedir(rota, corpo); }
+  let r;
+  try { r = await rede.pedir(rota, corpo); }
   catch (e) {
     if (e.status === 401) { fechar(); await carregar(); throw e; }
     if (!e.confirmar) throw e;
     if (!await perguntar('Atenção', e.message, e.confirmar)) return false;
-    await rede.pedir(rota, { ...corpo, confirmar: true });
+    r = await rede.pedir(rota, { ...corpo, confirmar: true });
   }
-  await carregar(); if (ok) avisar(ok); return true;
+  await carregar(); if (ok) avisar(ok); return r;
 }
 let relogioAviso; function avisar(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('ver'); clearTimeout(relogioAviso); relogioAviso = setTimeout(() => a.classList.remove('ver'), 3500); }
 
@@ -107,6 +108,45 @@ const campo = (nome, rot, { tipo = 'text', valor = '', dica = '', extra = '' } =
 const escolha = (nome, rot, ops, v = '') => `<label class="campo">${rot}<select name="${nome}">${Object.entries(ops).map(([k, t]) => `<option value="${esc(k)}" ${k === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 const marca = (nome, rot, v) => `<label class="marca"><input type="checkbox" name="${nome}" ${v ? 'checked' : ''}><span>${rot}</span></label>`;
 const pe = t => `<p class="erro" role="alert"></p><button class="botao forte cheio grande" type="submit">${t}</button>`;
+
+// ---------- cliente e novo projeto ----------
+/** Primeiro passo de todo projeto: de quem é. */
+function folhaEscolherCliente() {
+  const l = clientesAZ();
+  abrir('Novo projeto', `<p>${l.length ? 'Para qual cliente é o projeto?' : 'Nenhum cliente cadastrado. Cadastre o primeiro para criar o projeto.'}</p><button class="botao ${l.length ? '' : 'forte'} cheio" data-a="cliente-do-projeto">Cliente novo</button>
+  ${l.length ? `<label class="campo">Procurar no cadastro<input type="search" id="procurar-cliente" autocomplete="off" placeholder="Nome ou telefone"></label><ul class="escolhas" id="escolhas"></ul><p class="mudo" id="sem-cliente" role="status"></p>` : ''}`);
+  if (!l.length) return;
+  const itens = l.map(c => ({ c, campos: [[c.nome, 2], [c.telefone, 1], [c.telefone.replace(/^55/, ''), 1]] }));
+  const mostrar = q => {
+    // Número com espaço ou traço vira um termo só, como está gravado.
+    const achados = procurar(itens, /^[\d\s()+-]+$/.test(q) ? q.replace(/\D/g, '') : q);
+    $('#escolhas').innerHTML = achados.map(({ c }) => `<li><button data-a="novo-projeto" data-x="${c.id}"><strong>${esc(c.nome)}</strong><small>${incompleto(c) ? 'Cadastro incompleto' : esc(c.endereco)}</small></button></li>`).join('');
+    $('#sem-cliente').textContent = achados.length ? '' : 'Ninguém com este nome ou telefone. Use Cliente novo.';
+  };
+  $('#procurar-cliente').oninput = ev => mostrar(ev.target.value); mostrar('');
+}
+/** Cadastro do cliente. Com `seguir`, volta para o projeto que estava sendo criado. */
+function folhaCliente(c, seguir) {
+  abrir(c ? 'Editar cadastro' : 'Cliente novo', `<form>${seguir ? '<p class="mudo">Depois de salvar, você continua o projeto deste cliente.</p>' : ''}${campo('nome', 'Nome do cliente', { valor: c?.nome, extra: 'required maxlength="80"' })}${campo('telefone', 'WhatsApp', { tipo: 'tel', valor: c?.telefone, dica: 'Com DDD.', extra: 'required maxlength="20"' })}${campo('endereco', 'Endereço do cliente', { valor: c?.endereco, dica: 'Onde ele mora ou recebe correspondência. O endereço da obra vai no projeto.', extra: 'required maxlength="200"' })}${campo('obs', 'Observação (opcional)', { tipo: 'area', valor: c?.obs, extra: 'maxlength="500"' })}${pe(seguir ? 'Salvar e continuar o projeto' : 'Salvar cliente')}</form>`, {
+    rascunho: c ? '' : 'cliente',
+    enviar: async v => {
+      const r = await enviar('clientes' + (c ? '/' + c.id : ''), v, 'Cliente salvo');
+      if (!r) return false;
+      if (!c) guardar('rascunho:cliente', null);
+      if (seguir) { folhaProjeto(cliente(c?.id ?? r.id)); return false; }
+      if (!c) location.hash = 'cliente/' + r.id;
+      return r;
+    },
+  });
+}
+function folhaProjeto(c) {
+  abrir('Novo projeto', `<form><div class="escolhido"><div><span class="mudo">Cliente</span><strong>${esc(c.nome)}</strong></div><button type="button" class="botao" data-a="novo">Trocar</button></div>${incompleto(c) ? `<p class="nota">Falta completar o cadastro deste cliente. <button type="button" class="botao" data-a="completar" data-x="${c.id}">Completar agora</button></p>` : ''}
+  ${campo('nome', 'Nome do projeto', { extra: 'required maxlength="60" placeholder="Cozinha da Maria"' })}${campo('endereco', 'Endereço da obra', { dica: 'Onde os móveis vão ser instalados.', extra: 'maxlength="200"' })}${c.endereco ? '<button type="button" class="botao" id="mesmo-endereco">A obra é no endereço do cliente</button>' : ''}${pode('dinheiro') ? campo('valor', 'Valor total', { tipo: 'dinheiro', dica: 'Pode deixar vazio e definir depois. Sem valor, o contrato não fecha.' }) : ''}${campoCalendario('inicio', 'Início', D.hoje)}<p class="mudo">Dias úteis de cada parte:</p>${camposDias()}${pe('Criar projeto')}</form>`, {
+    rascunho: 'novo' + c.id,
+    depois: form => { ligarCalendario(form); const b = $('#mesmo-endereco', form); if (b) b.onclick = () => { form.elements.endereco.value = c.endereco; form.elements.endereco.dispatchEvent(new Event('input', { bubbles: true })); }; },
+    enviar: async v => { if (Number.isNaN(v.valor)) throw new Erro('Valor inválido.'); const { id } = await rede.pedir('projetos', { ...v, clienteId: c.id }); await carregar(); avisar('Projeto criado'); fechar(); location.hash = 'projeto/' + id; },
+  });
+}
 
 // ---------- calendário do novo projeto ----------
 const campoCalendario = (nome, rot, valor) => `<div class="campo" id="calendario"><span id="cal-rot">${rot}</span><input type="hidden" name="${nome}" value="${valor}">
@@ -207,6 +247,10 @@ function folhaRegistro(p) {
 // ---------- peças ----------
 const pode = p => D.eu.papel === 'ADMIN' || !!D.eu.permissoes?.[p];
 const projeto = id => D.projetos.find(p => p.id === id);
+const cliente = id => D.clientes?.find(c => c.id === id);
+const clientesAZ = () => [...D.clientes ?? []].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+/** Sem permissão, o endereço nem chega à tela: não é o mesmo que faltar. */
+const incompleto = c => pode('projetos') && !(c.telefone && c.endereco);
 const etapaAtual = p => p.etapas.find(e => e.id === p.etapaAtual);
 const progressoDe = p => progresso(p.etapas.map(e => ({ feita: e.concluidaEm })), p.etapas.findIndex(e => e.id === p.etapaAtual));
 const passo = e => `Etapa ${e.ordem} de ${ETAPAS.length}`;
@@ -231,7 +275,7 @@ function telaProjetos() {
   if (largo.matches) return projetosMesa();
   const l = D.projetos.filter(p => p.status === 'ATIVO').sort((a, b) => a.previsao.localeCompare(b.previsao)), f = D.projetos.filter(p => p.status !== 'ATIVO');
   const c = p => `<a class="cartao pj" href="#projeto/${p.id}"><div class="linha"><h2>${esc(p.nome)}</h2>${situacao(p)}</div>${progressoDe(p)}<div class="linha mudo"><span>${p.etapaAtual ? `${passo(etapaAtual(p))}: ${ETAPAS[etapaAtual(p).ordem - 1][0]}` : 'Todas as etapas prontas'}</span><span>${p.status === 'ATIVO' ? 'entrega ' + dia(p.previsao) : ''}</span></div>${p.dinheiro && !p.valor && p.status === 'ATIVO' ? '<span class="etiqueta alerta">Falta o orçamento</span>' : ''}</a>`;
-  return `<div class="cab"><h1>Projetos</h1>${pode('projetos') ? '<button class="botao forte" data-a="novo">Novo projeto</button>' : ''}</div>
+  return `<div class="cab"><h1>Projetos</h1><div class="acoes"><a class="botao" href="#clientes">Clientes</a>${pode('projetos') ? '<button class="botao forte" data-a="novo">Novo projeto</button>' : ''}</div></div>
   ${D.conflitos.map(x => `<p class="nota">${esc(x.nomes)} disputam os mesmos dias a partir de ${dia(x.dia)}. Abra o que começa depois e refaça as datas.</p>`).join('')}
   ${l.length ? `<div class="grade dois">${l.map(c).join('')}</div>` : '<section class="cartao"><p>Nenhum projeto aberto.</p></section>'}${f.length ? `<h2>Encerrados</h2><div class="grade dois">${f.map(c).join('')}</div>` : ''}`;
 }
@@ -258,7 +302,7 @@ function telaProjeto(id) {
     pecas: secaoPecas(p),
   };
   return largo.matches ? projetoMesa(p, s) : `<div><a class="botao" href="#projetos">${ic('voltar')}Projetos</a></div>
-  <div class="cab"><div><h1>${esc(p.nome)}</h1><p class="mudo">${esc(p.cliente)}${p.telefone ? `, ${zap(p)}` : ''}${p.endereco ? '<br>' + esc(p.endereco) : ''}</p></div>${situacao(p)}</div>
+  <div class="cab"><div><h1>${esc(p.nome)}</h1><p class="mudo">${linkFicha(p)}${p.telefone ? `, ${zap(p)}` : ''}${p.endereco ? '<br>Obra: ' + esc(p.endereco) : ''}</p></div>${situacao(p)}</div>
   ${s.nota}
   ${m && p.status !== 'CANCELADO' ? `<div class="acoes"><button class="botao" data-a="receber" data-p="${p.id}">Lançar recebimento</button><button class="botao" data-a="gasto" data-p="${p.id}">Lançar gasto</button></div>` : ''}
   <div class="grade">${s.etapas}${s.pecas}${s.contrato}
@@ -271,6 +315,7 @@ function telaProjeto(id) {
   ${s.registros('Registros')}
   ${ed ? `<div class="acoes">${acoesProjeto(p)}</div>` : ''}`;
 }
+const linkFicha = p => p.clienteId ? `<a href="#cliente/${p.clienteId}">${esc(p.cliente)}</a>` : esc(p.cliente);
 const zap = p => `<a href="https://wa.me/${p.telefone.length <= 11 ? '55' : ''}${esc(p.telefone)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`;
 const acoesProjeto = p => `<button class="botao" data-a="editar" data-p="${p.id}">Editar projeto</button>${p.status === 'CANCELADO' ? `<button class="botao" data-a="status" data-v="ATIVO" data-p="${p.id}">Reativar projeto</button>` : p.status === 'ATIVO' ? `<button class="botao ruim" data-a="status" data-v="CANCELADO" data-p="${p.id}">Cancelar projeto</button>` : ''}`;
 const medidas = x => [x.largura, x.altura, x.profundidade].some(Boolean) ? [x.largura, x.altura, x.profundidade].map(v => v || '?').join(' × ') + ' mm' : '';
@@ -322,7 +367,7 @@ function projetoMesa(p, s) {
   <div class="doze"><div class="principal">${s.pecas}<div class="par">${s.etapas}${s.registros('Anotações')}</div>
     <div class="par">${m ? `<section class="cartao">${s.recebimentos}</section><section class="cartao">${s.gastos}</section>` : s.semDinheiro}${s.contrato}${s.pagina}</div></div>
   <aside class="painel" aria-label="Resumo do projeto">${m ? `<section class="cartao"><div class="linha"><h2>Resumo financeiro</h2>${s.valor}</div>${s.contas}${s.parcelas}</section>` : ''}
-    <section class="cartao"><h2>Cliente</h2><dl class="contas quebra">${item('Nome', esc(p.cliente))}${item('Contato', p.telefone && zap(p))}${item('Endereço', esc(p.endereco))}${item('Prometido para', dia(p.prometido))}${item('Data da pedra', p.pedraEm && dia(p.pedraEm))}</dl></section>
+    <section class="cartao"><h2>Cliente</h2><dl class="contas quebra">${item('Nome', linkFicha(p))}${item('Contato', p.telefone && zap(p))}${item('Endereço do cliente', esc(cliente(p.clienteId)?.endereco))}${item('Endereço da obra', esc(p.endereco))}${item('Prometido para', dia(p.prometido))}${item('Data da pedra', p.pedraEm && dia(p.pedraEm))}</dl></section>
     <section class="cartao"><h2>Histórico</h2><ol class="historico">${historicoDe(p).map(([d, t]) => `<li><time datetime="${d}">${dia(d)}</time><span>${esc(t)}</span></li>`).join('')}</ol></section></aside></div>`;
 }
 const semValores = t => `<section class="cartao"><h1>${t}</h1><p>Seu acesso não mostra os valores. Peça a permissão ao administrador.</p></section>`;
@@ -334,11 +379,25 @@ function telaOrcamentos() {
   ${abertos.length ? tabela(['Cliente', 'Ambiente/Móvel', ['Criado em', 'num'], ['Valor', 'num'], ''], abertos.map(p => `<tr>${nome(p)}<td class="num">${dia(diaSP(p.criadoEm))}</td><td class="num">${preco(p)}</td><td class="fim"><button class="botao" data-a="valor" data-p="${p.id}">${p.valor ? 'Mudar valor' : 'Definir valor'}</button></td></tr>`)) : '<section class="cartao"><p class="mudo">Nenhum orçamento aberto.</p></section>'}
   ${fechados.length ? `<h2>Fechados</h2>${tabela(['Cliente', 'Ambiente/Móvel', ['Fechado em', 'num'], ['Valor', 'num'], ['Falta receber', 'num']], fechados.map(p => `<tr>${nome(p)}<td class="num">${dia(p.etapas[0].concluidaEm)}</td><td class="num">${reais(p.valor)}</td><td class="num">${reais(p.dinheiro.aReceber)}</td></tr>`))}` : ''}`;
 }
+const faltaCadastro = '<span class="etiqueta alerta">Completar cadastro</span>';
 function telaClientes() {
-  const g = new Map();
-  for (const p of [...D.projetos].sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))) { const k = p.cliente.trim().toLowerCase() + '|' + p.telefone; g.set(k, [...g.get(k) ?? [], p]); }
-  const l = [...g.values()].sort((a, b) => a[0].cliente.localeCompare(b[0].cliente, 'pt-BR'));
-  return `<h1>Clientes</h1>${l.length ? tabela(['Cliente', 'Contato', 'Endereço', 'Projetos', ...D.mes ? [['Falta receber', 'num']] : []], l.map(ps => `<tr><td>${esc(ps[0].cliente)}</td><td>${ps[0].telefone ? zap(ps[0]) : '<span class="mudo">Sem telefone</span>'}</td><td>${esc(ps.find(p => p.endereco)?.endereco) || '<span class="mudo">Sem endereço</span>'}</td><td>${ps.map(p => `<a href="#projeto/${p.id}">${esc(p.nome)}</a>`).join(', ')}</td>${D.mes ? `<td class="num">${reais(ps.filter(p => p.status !== 'CANCELADO').reduce((s, p) => s + p.dinheiro.aReceber, 0))}</td>` : ''}</tr>`)) : '<section class="cartao"><p class="mudo">Os clientes aparecem aqui quando houver um projeto.</p></section>'}`;
+  const l = clientesAZ(), de = c => D.projetos.filter(p => p.clienteId === c.id), falta = ps => reais(ps.filter(p => p.status !== 'CANCELADO').reduce((t, p) => t + p.dinheiro.aReceber, 0));
+  const links = ps => ps.map(p => `<a href="#projeto/${p.id}">${esc(p.nome)}</a>`).join(', ') || '<span class="mudo">Nenhum</span>';
+  return `${largo.matches ? '' : `<div><a class="botao" href="#projetos">${ic('voltar')}Projetos</a></div>`}
+  <div class="cab"><h1>Clientes</h1>${pode('projetos') ? '<button class="botao forte" data-a="cliente">Cliente novo</button>' : ''}</div>
+  ${!l.length ? '<section class="cartao"><p class="mudo">Nenhum cliente cadastrado.</p></section>' : largo.matches
+    ? tabela(['Cliente', 'Contato', ...pode('projetos') ? ['Endereço do cliente'] : [], 'Projetos', ...D.mes ? [['Falta receber', 'num']] : []], l.map(c => { const ps = de(c); return `<tr><td><a href="#cliente/${c.id}">${esc(c.nome)}</a></td><td>${c.telefone ? zap(c) : '<span class="mudo">Sem telefone</span>'}</td>${pode('projetos') ? `<td>${esc(c.endereco) || '<span class="mudo">Sem endereço</span>'}</td>` : ''}<td>${links(ps)}</td>${D.mes ? `<td class="num">${falta(ps)}</td>` : ''}</tr>`; }))
+    : `<section class="cartao"><ul class="lista">${l.map(c => `<li><div class="corpo"><a href="#cliente/${c.id}">${esc(c.nome)}</a><small>${plural(de(c).length, 'projeto', 'projetos')}</small></div>${incompleto(c) ? faltaCadastro : ''}</li>`).join('')}</ul></section>`}`;
+}
+function telaFicha(id) {
+  const c = cliente(id); if (!c) return '<section class="cartao"><h1>Cliente não encontrado</h1><a href="#clientes">Ver todos</a></section>';
+  const ed = pode('projetos'), ps = D.projetos.filter(p => p.clienteId === id).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)), item = (t, v) => `<div><dt>${t}</dt><dd>${v || '<span class="mudo">não informado</span>'}</dd></div>`;
+  return `<div><a class="botao" href="#clientes">${ic('voltar')}Clientes</a></div>
+  <div class="cab"><h1>${esc(c.nome)}</h1>${ed ? `<div class="acoes"><button class="botao" data-a="cliente" data-x="${c.id}">Editar cadastro</button><button class="botao forte" data-a="novo-projeto" data-x="${c.id}">Novo projeto</button></div>` : ''}</div>
+  ${incompleto(c) ? '<p class="nota">Falta completar o cadastro deste cliente. Toque em Editar cadastro.</p>' : ''}
+  <div class="grade dois"><section class="cartao"><h2>Cadastro</h2><dl class="contas quebra">${item('Telefone', c.telefone && `${esc(c.telefone)}<br>${zap(c)}`)}${ed ? item('Endereço do cliente', esc(c.endereco)) + (c.obs ? item('Observação', esc(c.obs)) : '') : ''}</dl></section>
+  <section class="cartao"><h2>Projetos</h2>${ps.length ? `<ul class="lista">${ps.map(p => `<li><div class="corpo"><a href="#projeto/${p.id}">${esc(p.nome)}</a><small>${p.endereco ? 'Obra: ' + esc(p.endereco) : 'Sem endereço da obra'}</small></div>${situacao(p)}</li>`).join('')}</ul>` : '<p class="mudo">Nenhum projeto ainda.</p>'}</section></div>
+  ${ed && !ps.length ? `<div class="acoes"><button class="botao ruim" data-a="apagar-cliente" data-x="${c.id}">Apagar cadastro</button></div>` : ''}`;
 }
 function telaMateriais() {
   if (!D.mes) return semValores('Materiais');
@@ -382,7 +441,7 @@ function telaMais() {
 }
 const telaNovidades = () => `<h1>Novidades</h1>${NOVIDADES.map(([v, t, l]) => `<section class="cartao manual"><h2>v${v}: ${t}</h2><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}`;
 const telaManual = () => `<h1>Como usar</h1><section class="cartao manual"><h2>Para quem está na oficina</h2><ol><li>Abra em Hoje. A tarefa do dia aparece em letras grandes.</li><li>Toque em Começar quando for trabalhar nela.</li><li>Vai parar no meio? Toque em Onde parei e deixe foto, áudio ou uma frase com a próxima coisa a fazer.</li><li>Acabou? Toque em Terminei esta etapa e, se quiser, deixe uma observação e uma foto. A próxima aparece sozinha.</li></ol></section>
-  <section class="cartao manual"><h2>Para quem cuida da agenda</h2><ol><li>Antes de prometer um prazo, use Agenda, Quando posso entregar?</li><li>Crie o projeto com o valor e os dias de cada parte. No Início, o calendário mostra os dias em que a oficina já está ocupada. As parcelas de 50%, 30% e 20% saem prontas.</li><li>Contrato assinado? No projeto, toque em Enviar contrato e escolha o PDF ou as fotos das páginas.</li><li>Tirou as medidas? No projeto, toque em Nova medida e anote cada peça, em milímetros.</li><li>Marque folgas e diárias fora na agenda. Elas saem da conta dos dias livres.</li><li>Se o trabalho atrasar, abra o projeto e toque em Refazer datas a partir de hoje.</li></ol></section>
+  <section class="cartao manual"><h2>Para quem cuida da agenda</h2><ol><li>Antes de prometer um prazo, use Agenda, Quando posso entregar?</li><li>Em Novo projeto, escolha o cliente. Se ele não estiver na lista, toque em Cliente novo e faça o cadastro.</li><li>O endereço do cliente fica na ficha dele. O endereço da obra fica no projeto.</li><li>Crie o projeto com o valor e os dias de cada parte. No Início, o calendário mostra os dias em que a oficina já está ocupada. As parcelas de 50%, 30% e 20% saem prontas.</li><li>Contrato assinado? No projeto, toque em Enviar contrato e escolha o PDF ou as fotos das páginas.</li><li>Tirou as medidas? No projeto, toque em Nova medida e anote cada peça, em milímetros.</li><li>Marque folgas e diárias fora na agenda. Elas saem da conta dos dias livres.</li><li>Se o trabalho atrasar, abra o projeto e toque em Refazer datas a partir de hoje.</li></ol></section>
   <section class="cartao manual"><h2>Dinheiro</h2><ul><li>Entrou dinheiro? Toque em Lançar recebimento, no projeto ou em Mês. Pode ser só uma parte da parcela.</li><li>Lance os gastos no projeto, com a foto da nota.</li><li>O dinheiro que vai para a casa entra em Mês, Lançar gasto, Retirada para a casa.</li><li>Um dia conta como trabalhado quando alguém começa, registra ou termina uma etapa.</li></ul></section>
   <section class="cartao manual"><h2>Galeria</h2><ul><li>Toda foto guardada no aplicativo aparece na Galeria.</li><li>Pesquise pelo que aparece nela, pelo projeto, pelo cliente ou pela etapa.</li><li>Trabalho antigo? Toque em Adicionar fotos e dê um nome ao trabalho.</li><li>Abra a foto para mudar a descrição e as palavras de busca.</li></ul></section>
   <section class="cartao manual"><h2>Página do cliente</h2><p>No projeto, ligue a página e envie o link. O cliente vê as etapas, a previsão e só as fotos que você liberar.</p></section>`;
@@ -443,8 +502,8 @@ function folhaFoto(f) {
 const ABAS = [['hoje', 'Hoje'], ['projetos', 'Projetos'], ['galeria', 'Galeria'], ['agenda', 'Agenda'], ['mes', 'Mês'], ['mais', 'Mais']];
 let telaAnterior = '';
 function desenhar() {
-  const [nome = 'hoje', arg] = location.hash.slice(1).split('/'), t = { hoje: telaHoje, projetos: telaProjetos, projeto: () => telaProjeto(arg), galeria: telaGaleria, orcamentos: telaOrcamentos, clientes: telaClientes, materiais: telaMateriais, agenda: telaAgenda, mes: telaMes, mais: telaMais, novidades: telaNovidades, manual: telaManual }[nome || 'hoje'] ?? telaHoje;
-  const ativa = nome === 'projeto' || !largo.matches && ['orcamentos', 'clientes', 'materiais'].includes(nome) ? 'projetos' : ['novidades', 'manual'].includes(nome) ? 'mais' : nome || 'hoje', mudou = telaAnterior !== location.hash, y = scrollY, yPainel = $('.painel')?.scrollTop ?? 0, mesa = largo.matches;
+  const [nome = 'hoje', arg] = location.hash.slice(1).split('/'), t = { hoje: telaHoje, projetos: telaProjetos, projeto: () => telaProjeto(arg), galeria: telaGaleria, orcamentos: telaOrcamentos, clientes: telaClientes, cliente: () => telaFicha(arg), materiais: telaMateriais, agenda: telaAgenda, mes: telaMes, mais: telaMais, novidades: telaNovidades, manual: telaManual }[nome || 'hoje'] ?? telaHoje;
+  const ativa = nome === 'projeto' || !largo.matches && ['orcamentos', 'clientes', 'cliente', 'materiais'].includes(nome) ? 'projetos' : nome === 'cliente' ? 'clientes' : ['novidades', 'manual'].includes(nome) ? 'mais' : nome || 'hoje', mudou = telaAnterior !== location.hash, y = scrollY, yPainel = $('.painel')?.scrollTop ?? 0, mesa = largo.matches;
   document.body.classList.toggle('mesa', mesa); document.body.classList.toggle('curta', mesa && curta());
   app.innerHTML = mesa ? `${lateral(ativa)}<main class="tela ${['projetos', 'projeto', 'orcamentos', 'clientes', 'materiais', 'galeria'].includes(nome) ? 'larga' : ''}">${t()}${rodape()}</main>` : `<header class="topo"><strong>${esc(D.config.oficina)}</strong><span class="quem">${esc(D.eu.nome)}</span><button class="icone" data-a="tema" aria-label="Trocar entre claro e escuro">${ic(document.documentElement.dataset.tema === 'escuro' ? 'sol' : 'lua')}</button></header>
   <nav class="abas" aria-label="Principal">${ABAS.filter(([k]) => k !== 'mes' || D.mes).map(([k, r]) => `<a href="#${k}" ${k === ativa ? 'aria-current="page"' : ''}>${ic(k)}<span>${r}</span>${k === 'mais' && D.pendentes ? `<b aria-label="${D.pendentes} pendentes">${D.pendentes}</b>` : ''}</a>`).join('')}</nav><main class="tela">${t()}${rodape()}</main>`;
@@ -455,7 +514,10 @@ function desenhar() {
   if (ativa === 'mais' && nome === 'mais' && D.eu.papel === 'ADMIN' && !usuarios) rede.pedir('usuarios').then(l => { usuarios = l; if (location.hash === '#mais') desenhar(); }).catch(() => {});
 }
 for (const q of [largo, medio]) q.addEventListener('change', () => { if (D && $('main.tela')) desenhar(); });
-addEventListener('hashchange', () => { if (!D) return; fechar(); usuarios = null; const [t, p = ''] = location.hash.slice(1).split('/'); if (t === 'galeria') filtro = { ...filtro, projeto: p, modo: p ? 'fotos' : filtro.modo, max: 48 }; desenhar(); });
+// Troca de tela fecha a folha aberta; `irE` abre a próxima só depois disso.
+let aoChegar = null;
+const irE = (tela, f) => { if (location.hash === '#' + tela) f(); else { aoChegar = f; location.hash = tela; } };
+addEventListener('hashchange', () => { if (!D) return; fechar(); usuarios = null; const [t, p = ''] = location.hash.slice(1).split('/'); if (t === 'galeria') filtro = { ...filtro, projeto: p, modo: p ? 'fotos' : filtro.modo, max: 48 }; desenhar(); aoChegar?.(); aoChegar = null; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && D && !folha.open) carregar(); });
 
 function moldura(html) { document.body.classList.remove('mesa', 'curta'); app.innerHTML = `<div class="entrada"><p class="marca-app"><img src="/icone.svg" alt="">Marcenaria Cardoso</p>${html}${`<footer class="rodape"><p>Desenvolvido por __AUTOR__ · v${VERSAO}</p><p>© __ANO__ Marcenaria Cardoso. Todos os direitos reservados.</p></footer>`}</div>`; }
@@ -489,8 +551,13 @@ const acoes = {
   registrar: b => folhaRegistro(projeto(b.dataset.p)),
   refazer: async b => { if (await perguntar('Refazer as datas?', 'As etapas abertas que ficaram para trás passam a contar de hoje. O prazo prometido não muda.', 'Refazer')) await enviar(`projetos/${b.dataset.p}/refazer`, {}, 'Datas refeitas'); },
   datas: b => { const p = projeto(b.dataset.p), e = p.etapas.find(x => x.id === b.dataset.e); abrir(ETAPAS[e.ordem - 1][0], `<form><div class="dupla">${campo('inicio', 'Início', { tipo: 'date', valor: e.inicio, extra: 'required' })}${campo('fim', 'Fim', { tipo: 'date', valor: e.fim, extra: 'required' })}</div>${pe('Salvar datas')}</form>`, { enviar: v => enviar(`projetos/${p.id}/etapas/${e.id}/datas`, v, 'Datas salvas') }); },
-  novo: () => abrir('Novo projeto', `<form>${campo('nome', 'Nome do projeto', { extra: 'required maxlength="60" placeholder="Cozinha da Maria"' })}${campo('cliente', 'Cliente', { extra: 'required maxlength="80"' })}${campo('telefone', 'WhatsApp do cliente', { tipo: 'tel', extra: 'maxlength="20"' })}${campo('endereco', 'Endereço', { extra: 'maxlength="200"' })}${pode('dinheiro') ? campo('valor', 'Valor total', { tipo: 'dinheiro', dica: 'Pode deixar vazio e definir depois. Sem valor, o contrato não fecha.' }) : ''}${campoCalendario('inicio', 'Início', D.hoje)}<p class="mudo">Dias úteis de cada parte:</p>${camposDias()}${pe('Criar projeto')}</form>`, { rascunho: 'novo', depois: ligarCalendario, enviar: async v => { if (Number.isNaN(v.valor)) throw new Erro('Valor inválido.'); const { id } = await rede.pedir('projetos', v); await carregar(); avisar('Projeto criado'); fechar(); location.hash = 'projeto/' + id; } }),
-  editar: b => { const p = projeto(b.dataset.p); abrir('Editar projeto', `<form>${campo('nome', 'Nome do projeto', { valor: p.nome, extra: 'required maxlength="60"' })}${campo('cliente', 'Cliente', { valor: p.cliente, extra: 'required maxlength="80"' })}${campo('telefone', 'WhatsApp do cliente', { tipo: 'tel', valor: p.telefone, extra: 'maxlength="20"' })}${campo('endereco', 'Endereço', { valor: p.endereco, extra: 'maxlength="200"' })}${campo('prometido', 'Prazo prometido ao cliente', { tipo: 'date', valor: p.prometido, extra: 'required' })}${campo('pedraEm', 'Data da pedra', { tipo: 'date', valor: p.pedraEm ?? '', dica: 'Os acabamentos ficam para o dia útil seguinte.' })}${pe('Salvar')}</form>`, { enviar: v => enviar('projetos/' + p.id, v, 'Projeto salvo') }); },
+  novo: folhaEscolherCliente,
+  'novo-projeto': b => folhaProjeto(cliente(b.dataset.x)),
+  'cliente-do-projeto': () => irE('clientes', () => folhaCliente(null, true)),
+  cliente: b => folhaCliente(cliente(b.dataset.x)),
+  completar: b => folhaCliente(cliente(b.dataset.x), true),
+  'apagar-cliente': async b => { if (await perguntar('Apagar este cadastro?', 'O cliente sai da lista. Só dá para apagar quem não tem projeto.', 'Apagar', true)) { await enviar(`clientes/${b.dataset.x}/apagar`, {}, 'Cadastro apagado'); location.hash = 'clientes'; } },
+  editar: b => { const p = projeto(b.dataset.p); abrir('Editar projeto', `<form>${campo('nome', 'Nome do projeto', { valor: p.nome, extra: 'required maxlength="60"' })}${escolha('clienteId', 'Cliente', Object.fromEntries(clientesAZ().map(c => [c.id, c.nome])), p.clienteId)}${campo('endereco', 'Endereço da obra', { valor: p.endereco, dica: 'Telefone e endereço do cliente mudam na ficha dele.', extra: 'maxlength="200"' })}${campo('prometido', 'Prazo prometido ao cliente', { tipo: 'date', valor: p.prometido, extra: 'required' })}${campo('pedraEm', 'Data da pedra', { tipo: 'date', valor: p.pedraEm ?? '', dica: 'Os acabamentos ficam para o dia útil seguinte.' })}${pe('Salvar')}</form>`, { enviar: v => enviar('projetos/' + p.id, v, 'Projeto salvo') }); },
   valor: b => { const p = projeto(b.dataset.p); abrir('Valor do projeto', `<form>${campo('valor', 'Valor total', { tipo: 'dinheiro', valor: p.valor || '', dica: 'As parcelas abertas são recalculadas: 50%, 30% e 20%.', extra: 'required' })}${pe('Salvar valor')}</form>`, { enviar: v => enviar(`projetos/${p.id}/valor`, v, 'Valor salvo') }); },
   status: async b => { const c = b.dataset.v === 'CANCELADO'; if (await perguntar(c ? 'Cancelar o projeto?' : 'Reativar o projeto?', c ? 'Ele sai da agenda e a página do cliente é desligada. O dinheiro lançado continua na conta.' : 'Ele volta para a agenda com as datas antigas. Refaça as datas depois.', c ? 'Cancelar projeto' : 'Reativar', c)) await enviar(`projetos/${b.dataset.p}/status`, { status: b.dataset.v }); },
   receber: b => { const l = D.projetos.filter(x => x.status !== 'CANCELADO'), p = b.dataset.p && projeto(b.dataset.p); if (!p && !l.length) return avisar('Crie um projeto antes de lançar o recebimento.');

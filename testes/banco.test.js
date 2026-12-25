@@ -32,3 +32,13 @@ test('parcela paga na versão antiga vira recebimento, uma única vez', () => {
   assert.deepEqual(p.contratos, []);
   assert.deepEqual(p.pecas, []);
 });
+
+test('cliente escrito no projeto vira cadastro, sem repetir', () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'banco-')), pr = (id, cliente, telefone, endereco) => ({ id, cliente, telefone, endereco, parcelas: [], criadoEm: '2026-12-20T12:00:00.000Z' });
+  writeFileSync(join(pasta, 'dados.json'), JSON.stringify({ projetos: [pr('a', 'Ana Exemplo', '47900000001', 'Rua da Obra, 1'), pr('b', 'ana exemplo ', '47900000001', ''), pr('c', 'Bia Exemplo', '', '')] }));
+  abrirBanco(pasta).mudar('2026-12-24', () => {});
+  const st = abrirBanco(pasta).ler();
+  assert.deepEqual(st.clientes.map(c => [c.nome, c.telefone, c.endereco]), [['Ana Exemplo', '47900000001', ''], ['Bia Exemplo', '', '']]);
+  assert.deepEqual(st.projetos.map(p => p.clienteId), ['a', 'a', 'c']); assert.equal(st.projetos[0].endereco, 'Rua da Obra, 1');
+  assert.ok(st.projetos.every(p => !('cliente' in p) && !('telefone' in p)));
+});

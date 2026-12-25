@@ -11,10 +11,10 @@ let k = 0;
 const foto = (l = 'f') => l + String(++k).padStart(32, '0') + '.jpg', id = () => 'id' + ++k, token = () => 'token' + String(++k).padStart(40, '0');
 const admin = { nome: 'Adm', papel: 'ADMIN' }, marc = { nome: 'Marc', papel: 'MARCENEIRO', permissoes: {} };
 const faz = (st, rota, b = {}, u = admin) => executar(st, '/api/' + rota, b, { u, hoje: '2027-03-01', agora: '2027-03-01T12:00:00.000Z', id, token });
-const cozinha = { nome: 'Cozinha', cliente: 'Ana', valor: 1000, medicao: 2, compra: 3, producao: 7, instalacao: 3, inicio: '2027-03-01' };
+const cozinha = { nome: 'Cozinha', valor: 1000, medicao: 2, compra: 3, producao: 7, instalacao: 3, inicio: '2027-03-01' };
 
 test('galeria reúne todas as imagens; notas e contratos só para quem vê o dinheiro', () => {
-  const st = estadoNovo(), p = faz(st, 'projetos', cozinha).id, [a, n, g] = [foto(), foto(), foto()], d = foto('d');
+  const st = estadoNovo(), clienteId = faz(st, 'clientes', { nome: 'Ana', telefone: '4733330000', endereco: 'Rua A' }).id, p = faz(st, 'projetos', { ...cozinha, clienteId }).id, [a, n, g] = [foto(), foto(), foto()], d = foto('d');
   faz(st, `projetos/${p}/registros`, { foto: a }, marc);
   faz(st, 'gastos', { projetoId: p, descricao: 'MDF', categoria: 'MATERIAL', valor: 10, data: '2027-03-01', foto: n });
   faz(st, `projetos/${p}/contratos`, { nome: 'Contrato', arquivos: [d, d.replace('jpg', 'pdf')] });

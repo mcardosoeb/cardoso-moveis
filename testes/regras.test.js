@@ -8,8 +8,9 @@ let k = 0;
 const id = () => 'id' + ++k, token = () => 'token' + String(++k).padStart(40, '0');
 const admin = { nome: 'Adm', papel: 'ADMIN' }, marc = { nome: 'Marc', papel: 'MARCENEIRO', permissoes: {} };
 const faz = (st, rota, b = {}, hoje = '2027-03-01', u = admin) => executar(st, '/api/' + rota, b, { u, hoje, agora: hoje + 'T12:00:00.000Z', id, token });
-const cozinha = { nome: 'Cozinha', cliente: 'Ana Souza', valor: 3400000, medicao: 2, compra: 3, producao: 7, instalacao: 3, inicio: '2027-03-01' };
-const criar = (st, b = {}, h) => { const r = faz(st, 'projetos', { ...cozinha, ...b }, h); return st.projetos.find(p => p.id === r.id); };
+const cozinha = { nome: 'Cozinha', valor: 3400000, medicao: 2, compra: 3, producao: 7, instalacao: 3, inicio: '2027-03-01' };
+const ana = { nome: 'Ana Souza', telefone: '47999990000', endereco: 'Rua da Ana, 1' };
+const criar = (st, b = {}, h) => { const clienteId = st.clientes[0]?.id ?? faz(st, 'clientes', ana, h).id, r = faz(st, 'projetos', { ...cozinha, clienteId, ...b }, h); return st.projetos.find(p => p.id === r.id); };
 const et = (st, p, o, acao, b, h, u) => faz(st, `projetos/${p.id}/etapas/${p.etapas[o - 1].id}/${acao}`, b, h, u);
 const entrada = { valor: 1700000, data: '2027-03-01', forma: 'PIX' };
 const status = s => e => e instanceof Falha && e.status === s;
@@ -107,12 +108,12 @@ test('sem permissão não vê nem mexe no dinheiro', () => {
   faz(st, `projetos/${p.id}/registros`, { texto: 'cortei' }, '2027-03-01', marc);
 });
 test('página do cliente só abre ligada e não mostra custos nem notas', () => {
-  const st = estadoNovo(), p = criar(st, { telefone: '47999990000', endereco: 'Rua X' });
+  const st = estadoNovo(), p = criar(st, { endereco: 'Rua X' });
   assert.throws(() => paginaCliente(st, p.token), status(404));
   faz(st, `projetos/${p.id}/registros`, { texto: 'nota interna', foto: 'f' + 'a'.repeat(32) + '.jpg' });
   faz(st, `projetos/${p.id}/link`, { ativo: true });
   let j = JSON.stringify(paginaCliente(st, p.token));
-  assert.ok(!/3400000|1700000|nota interna|99990000|Rua X|Souza/.test(j)); assert.equal(JSON.parse(j).fotos.length, 0);
+  assert.ok(!/3400000|1700000|nota interna|99990000|Rua X|Rua da Ana|Souza/.test(j)); assert.equal(JSON.parse(j).fotos.length, 0);
   faz(st, `registros/${st.registros[0].id}/cliente`, { cliente: true });
   assert.equal(paginaCliente(st, p.token).fotos.length, 1);
   const velho = p.token; faz(st, `projetos/${p.id}/link`, { ativo: true, novo: true });
@@ -183,4 +184,26 @@ test('ocupação mostra os dias de cada projeto e bate com o cálculo da entrega
   assert.ok(!v.ocupacao.some(x => x.ordem >= 4 && x.ordem <= 7 && x.dias.includes(s.corte)));
   assert.deepEqual(visao(st, marc, '2027-03-06').ocupacao.find(x => x.ordem === 2).dias, ['2027-03-08']); // atrasada: passa para o próximo dia útil
   faz(st, `projetos/${p.id}/status`, { status: 'CANCELADO' }); assert.deepEqual(visao(st, admin, h).ocupacao, []);
+});
+test('projeto só nasce com cliente cadastrado', () => {
+  const st = estadoNovo(), h = '2027-03-01';
+  for (const clienteId of [undefined, 'x', '__proto__']) assert.throws(() => faz(st, 'projetos', { ...cozinha, cliente: 'Ana', clienteId }), /cliente cadastrado/);
+  for (const b of [{ nome: '' }, { telefone: '' }, { telefone: '9999' }, { endereco: '' }]) assert.throws(() => faz(st, 'clientes', { ...ana, ...b }), status(400));
+  assert.throws(() => faz(st, 'clientes', ana, h, marc), status(403)); assert.equal(st.clientes.length, 0);
+
+  const p = criar(st, { endereco: 'Rua da Obra, 9' }), v = visao(st, admin, h);
+  assert.equal(v.projetos[0].cliente, 'Ana Souza'); assert.equal(v.projetos[0].telefone, '47999990000');
+  assert.equal(v.projetos[0].endereco, 'Rua da Obra, 9'); assert.equal(v.clientes[0].endereco, 'Rua da Ana, 1');
+  assert.ok(!JSON.stringify(visao(st, marc, h)).includes('Rua da Ana'));
+
+  faz(st, `clientes/${p.clienteId}`, { ...ana, nome: 'Ana Lima' }); assert.equal(visao(st, admin, h).projetos[0].cliente, 'Ana Lima');
+  assert.throws(() => faz(st, `clientes/${p.clienteId}/apagar`), status(409));
+});
+test('cliente repetido pede confirmação e projeto pode trocar de cliente', () => {
+  const st = estadoNovo(), p = criar(st);
+  for (const b of [{ nome: 'ana  souza', telefone: '4733330000' }, { nome: 'Outra', telefone: '+55 47 99999-0000' }]) assert.throws(() => faz(st, 'clientes', { ...ana, ...b }), e => e.status === 409 && !!e.extra.confirmar);
+  const { id: outro } = faz(st, 'clientes', { ...ana, confirmar: true }), antigo = p.clienteId;
+  assert.throws(() => faz(st, `projetos/${p.id}`, { ...p, clienteId: 'x' }), status(400)); assert.equal(p.clienteId, antigo);
+  faz(st, `projetos/${p.id}`, { ...p, clienteId: outro }); assert.equal(p.clienteId, outro);
+  faz(st, `clientes/${antigo}/apagar`); assert.deepEqual(st.clientes.map(c => c.id), [outro]);
 });

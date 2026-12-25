@@ -26,6 +26,14 @@ export function abrirBanco(pasta) {
   for (const p of estado.projetos) p.contratos ??= [];
   // Medidas e peças existem desde a 1.3.0.
   for (const p of estado.projetos) p.pecas ??= [];
+  // Até a 1.6.0 o cliente era só um texto no projeto. Mesmo nome e mesmo telefone viram um cadastro.
+  // O endereço que já existia é o da obra e fica no projeto; o do cliente começa vazio.
+  for (const p of estado.projetos) if (!p.clienteId) {
+    const nome = p.cliente?.trim() || 'Cliente sem nome', telefone = p.telefone ?? '';
+    let c = estado.clientes.find(x => x.nome.toLowerCase() === nome.toLowerCase() && x.telefone === telefone);
+    if (!c) estado.clientes.push(c = { id: p.id, nome, telefone, endereco: '', obs: '', criadoEm: p.criadoEm });
+    p.clienteId = c.id; delete p.cliente; delete p.telefone;
+  }
 
   function gravar(novo, dia) {
     const copia = join(pasta, 'copias', `${dia}.json`);

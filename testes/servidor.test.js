@@ -17,10 +17,10 @@ async function subir(t, relogio) {
     return { s: r.status, j, txt, h: r.headers };
   };
   const entrar = async (email, senha) => { const r = await pedir('')('entrar', { email, senha }); return { ...r, p: pedir(r.h.get('set-cookie')?.split(';')[0] ?? '') }; };
-  const comAdmin = async () => { const a = await entrar('adm@exemplo.com', 'provisoria1'); await a.p('senha', { atual: 'provisoria1', nova: 'definitiva1' }); return a.p; };
+  const comAdmin = async () => { const a = await entrar('adm@exemplo.com', 'provisoria1'); await a.p('senha', { atual: 'provisoria1', nova: 'definitiva1' }); const { id } = (await a.p('clientes', { nome: 'Ana', telefone: '4733330000', endereco: 'Rua A' })).j; projeto.clienteId = id; return a.p; };
   return { base, pasta, pedir, entrar, comAdmin };
 }
-const projeto = { nome: 'Cozinha', cliente: 'Ana', valor: 100000, medicao: 2, compra: 3, producao: 7, instalacao: 3, inicio: '2027-03-01' };
+const projeto = { nome: 'Cozinha', valor: 100000, medicao: 2, compra: 3, producao: 7, instalacao: 3, inicio: '2027-03-01' };
 
 test('sem login não lê nem grava; senha provisória obriga a troca', async t => {
   const x = await subir(t), fora = x.pedir('');
