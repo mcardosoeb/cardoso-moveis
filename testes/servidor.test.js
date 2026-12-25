@@ -17,10 +17,10 @@ async function subir(t, relogio) {
     return { s: r.status, j, txt, h: r.headers };
   };
   const entrar = async (email, senha) => { const r = await pedir('')('entrar', { email, senha }); return { ...r, p: pedir(r.h.get('set-cookie')?.split(';')[0] ?? '') }; };
-  const comAdmin = async () => { const a = await entrar('adm@exemplo.com', 'provisoria1'); await a.p('senha', { atual: 'provisoria1', nova: 'definitiva1' }); return a.p; };
+  const comAdmin = async () => { const a = await entrar('adm@exemplo.com', 'provisoria1'); await a.p('senha', { atual: 'provisoria1', nova: 'definitiva1' }); const { id } = (await a.p('clientes', { nome: 'Ana', telefone: '4733330000', endereco: 'Rua A' })).j; projeto.clienteId = id; return a.p; };
   return { base, pasta, pedir, entrar, comAdmin };
 }
-const projeto = { nome: 'Cozinha', cliente: 'Ana', valor: 100000, medicao: 2, compra: 3, producao: 7, instalacao: 3, inicio: '2027-03-01' };
+const projeto = { nome: 'Cozinha', valor: 100000, medicao: 2, compra: 3, producao: 7, instalacao: 3, inicio: '2027-03-01' };
 
 test('sem login não lê nem grava; senha provisória obriga a troca', async t => {
   const x = await subir(t), fora = x.pedir('');
@@ -81,6 +81,7 @@ test('contrato: PDF ou foto, só para quem vê o dinheiro', async t => {
   const arquivo = (await p('arquivos?tipo=contrato', pdf)).j.id; assert.match(arquivo, /^d[0-9a-f]{32}\.pdf$/);
   const jpg = (await p('arquivos?tipo=contrato', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40)]))).j.id; assert.match(jpg, /^d.*\.jpg$/);
   const { id } = (await p('projetos', projeto)).j;
+  for (const e of (await p('tudo')).j.projetos[0].etapas.slice(0, 2)) await p(`projetos/${id}/etapas/${e.id}/concluir`, projeto);
   assert.equal((await p('arquivos/' + arquivo)).s, 404);
   assert.equal((await p(`projetos/${id}/contratos`, { nome: 'Contrato' })).s, 400);
   assert.equal((await p(`projetos/${id}/contratos`, { nome: 'Contrato "1"', arquivos: [arquivo, jpg] })).s, 200);
@@ -100,7 +101,7 @@ test('contrato: PDF ou foto, só para quem vê o dinheiro', async t => {
 });
 test('erro no meio não grava; dados sobrevivem a reinício; planilha é segura', async t => {
   const x = await subir(t), p = await x.comAdmin();
-  await p('projetos', projeto); assert.equal((await p('projetos', { ...projeto, producao: 0 })).s, 400);
+  await p('projetos', projeto); assert.equal((await p('projetos', { ...projeto, valor: -1 })).s, 400);
   const pr = (await p('tudo')).j.projetos; assert.equal(pr.length, 1);
   const hoje = (await p('tudo')).j.hoje;
   await p('gastos', { projetoId: pr[0].id, descricao: '=1+1', categoria: 'MATERIAL', valor: 123456, data: hoje });
