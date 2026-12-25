@@ -234,3 +234,33 @@ test('orçamento é criado sem data e pode ser editado sem prazo', () => {
   for (const x of ['refazer', `etapas/${p.etapas[0].id}/datas`]) assert.throws(() => faz(st, `projetos/${p.id}/${x}`, { inicio: h, fim: h }), status(409));
   faz(st, `projetos/${p.id}/status`, { status: 'CANCELADO' }); visao(st, admin, h);
 });
+
+test('cada projeto tem as suas etapas: painel sem pré-montagem nem pedra', () => {
+  const st = estadoNovo(), p = novo(st, { fora: [8, 10] }), ver = () => visao(st, admin, '2027-03-01').projetos[0];
+  assert.deepEqual(ver().etapas.map(e => e.ordem), [1, 2, 3, 4, 5, 6, 7, 9, 11]); assert.equal(ver().parcelas[1].etapa, 7);
+  et(st, p, 1, 'concluir'); aprovar(st, p); faz(st, `projetos/${p.id}/link`, { ativo: true });
+  assert.equal(p.etapas[7].inicio, null); assert.equal(p.etapas[8].fim, '2027-03-19'); assert.equal(paginaCliente(st, p.token).etapas.length, 9);
+  assert.equal(R.somaDias(p.etapas[6].fim, 1), p.etapas[8].inicio); // corte e fita ocupam a produção inteira
+  for (const o of [3, 4, 5, 6]) et(st, p, o, 'concluir', { confirmar: true });
+  assert.ok(R.produzindo(p)); faz(st, `projetos/${p.id}/recebimentos`, entrada);
+  assert.throws(() => et(st, p, 7, 'concluir'), /Móveis prontos/); et(st, p, 7, 'concluir', { confirmar: true }); assert.ok(!R.produzindo(p));
+  assert.throws(() => et(st, p, 8, 'concluir'), /não tem esta etapa/);
+  for (const o of [9, 11]) et(st, p, o, 'concluir', { confirmar: true }); assert.equal(p.status, 'CONCLUIDO');
+});
+test('tirar e incluir etapas depois de criar', () => {
+  const st = estadoNovo(), p = criar(st), mudar = (fora, u) => faz(st, `projetos/${p.id}/etapas`, { fora }, '2027-03-01', u);
+  assert.throws(() => mudar([9]), status(400)); assert.throws(() => mudar([8], marc), status(403));
+  const antes = p.etapas[8].inicio; mudar([4, 8, 10]); assert.equal(p.etapas[8].inicio, antes);
+  et(st, p, 3, 'concluir', { confirmar: true }); et(st, p, 5, 'concluir');
+  assert.throws(() => mudar([5, 8, 10]), /já foi concluída/); assert.throws(() => mudar([8, 10]), /vem antes/);
+  mudar([4]); const v = visao(st, admin, '2027-03-01').projetos[0].etapas;
+  assert.ok(v.every(e => e.inicio && e.fim)); for (let i = 2; i < v.length - 1; i++) assert.ok(v[i].inicio > v[i - 1].fim || i < 4, `${v[i].ordem}`);
+  assert.equal(p.prometido, '2027-03-19');
+});
+test('todas as combinações de etapas dão datas válidas e um projeto que termina', () => {
+  for (let m = 0; m < 128; m++) {
+    const fora = R.OPCIONAIS.filter((_, i) => m >> i & 1), st = estadoNovo(), p = criar(st, { fora }); visao(st, admin, '2027-03-01');
+    const l = R.valem(p); assert.ok(l.slice(2).every(e => e.fim >= e.inicio), `${fora}`);
+    for (const e of l.slice(2)) et(st, p, e.ordem, 'concluir', { confirmar: true }); assert.equal(p.status, 'CONCLUIDO', `${fora}`);
+  }
+});

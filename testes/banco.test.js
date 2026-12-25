@@ -44,3 +44,11 @@ test('projeto de nove etapas ganha medidas e aprovação, uma única vez', () =>
   assert.ok(b.etapas.every(e => !e.concluidaEm)); assert.deepEqual(a.parcelas.map(x => x.etapa), [3, 8, 9]);
   assert.equal(st.registros[0].ordem, 3); assert.deepEqual(a.propostas, []);
 });
+
+test('painel que já existe perde pré-montagem e pedra, uma única vez', () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'banco-')), etapas = () => Array.from({ length: 9 }, (_, i) => ({ id: 'e' + i, ordem: i + 1, inicio: '2026-12-21', fim: '2026-12-22', iniciadaEm: null, concluidaEm: null }));
+  writeFileSync(join(pasta, 'dados.json'), JSON.stringify({ projetos: ['Painel da sala', 'Cozinha'].map(nome => ({ id: nome[0], nome, criadoEm: '2026-12-20T12:00:00.000Z', recebimentos: [], parcelas: [], etapas: etapas() })) }));
+  const fora = st => st.projetos.map(p => p.etapas.filter(e => e.fora).map(e => e.ordem)), b = abrirBanco(pasta);
+  assert.deepEqual(fora(b.ler()), [[8, 10], []]);
+  b.mudar('2026-12-25', st => { for (const e of st.projetos[0].etapas) e.fora = false; }); assert.deepEqual(fora(abrirBanco(pasta).ler()), [[], []]);
+});

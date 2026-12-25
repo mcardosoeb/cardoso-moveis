@@ -40,6 +40,12 @@ export function abrirBanco(pasta) {
     p.etapas.unshift(...['medidas', 'aprovacao'].map((k, i) => ({ id: `${p.id}-${k}`, ordem: i + 1, inicio: quando ?? c.inicio, fim: quando ?? c.inicio, iniciadaEm: quando, concluidaEm: quando })));
   }
 
+  // Desde a 1.7.0 cada projeto tem as suas etapas. Painel não tem pré-montagem nem acabamento depois da pedra.
+  for (const p of estado.projetos) if (p.etapas && !p.etapasRevistas) {
+    if (/^pain[eé]/i.test(p.nome ?? '')) for (const e of p.etapas) if ([8, 10].includes(e.ordem) && !e.concluidaEm && !p.etapas.some(x => x.ordem > e.ordem && x.concluidaEm)) Object.assign(e, { fora: true, iniciadaEm: null });
+    p.etapasRevistas = true;
+  }
+
   function gravar(novo, dia) {
     const copia = join(pasta, 'copias', `${dia}.json`);
     if (existsSync(arq) && !existsSync(copia)) {
