@@ -13,7 +13,7 @@ const ETAPAS = [
 const TIPOS = { MEDICAO: 'Medição', ENTREGA: 'Entrega', PEDRA: 'Pedra', DIARIA: 'Diária fora', FOLGA: 'Folga', OUTRO: 'Outro' };
 const FORMAS = { PIX: 'Pix', DINHEIRO: 'Dinheiro', CARTAO: 'Cartão', TRANSFERENCIA: 'Transferência', OUTRO: 'Outra' };
 const GASTOS = { MATERIAL: 'Material', TRANSPORTE: 'Transporte', OFICINA: 'Gasto da oficina', RETIRADA: 'Retirada para a casa', IMPOSTO: 'Imposto', OUTRO: 'Outro' };
-const NOVIDADES = [['1.6.0', 'Calendário do mês na Agenda', ['O mês inteiro em miniatura, com quantas coisas há em cada dia', 'Toque em um dia para ver os processos e os compromissos dele', 'Marcar compromisso direto no dia escolhido', 'Etapa atrasada continua aparecendo na Agenda até ser concluída']], ['1.5.2', 'Fotos antigas na galeria', ['O Claude também pode guardar fotos na galeria, a pedido do administrador']], ['1.5.1', 'Logo nova', ['A logo da Móveis Cardoso no aplicativo e no ícone do celular', 'No iPhone, apague o ícone antigo e adicione de novo à Tela de Início para ver a logo']], ['1.5.0', 'Galeria', ['Todas as fotos do aplicativo em um lugar só, com pesquisa', 'Procure pelo que aparece na foto: cozinha, ripado, painel de TV', 'Descrição e palavras de busca em cada foto, que você pode mudar', 'Guarde também as fotos dos trabalhos antigos', 'Veja as fotos por projeto e as fotos parecidas']], ['1.4.0', 'Calendário com os serviços em andamento', ['Ao criar um projeto, o calendário mostra os dias em que a oficina já está ocupada', 'Toque em um dia para ver qual serviço está nele', 'A previsão de corte e de entrega aparece antes de criar o projeto']], ['1.3.0', 'Tela própria para o computador', ['No computador, menu na lateral, que pode ser recolhido', 'Projetos em lista ou em colunas, por etapa', 'Projeto em duas áreas, com o dinheiro, o cliente e o histórico sempre à vista', 'Telas de orçamentos, clientes e materiais', 'Medidas e peças anotadas no projeto, também pelo celular']], ['1.2.0', 'Contrato guardado no projeto', ['Enviar o contrato assinado, em PDF ou em fotos, e abrir quando precisar', 'Só quem vê o dinheiro abre o contrato', 'Linha de progresso mais limpa, com o número da etapa']], ['1.1.0', 'Recebimentos e observações', ['Lançar recebimento, no projeto e no Mês: qualquer valor, com data, forma e observação', 'Um pagamento parcial abate as parcelas na ordem do contrato', 'Observação e foto ao concluir uma etapa']], ['1.0.1', 'Nome novo', ['O aplicativo agora se chama Marcenaria Cardoso']], ['1.0.0', 'Primeira versão', ['Tarefa do dia em uma tela só', 'Onde parei, com foto e áudio', 'Nove etapas com datas calculadas em dias úteis', 'Aviso antes de começar dois projetos no corte', 'Agenda com a próxima data livre', 'Dinheiro por projeto e fechamento do mês', 'Página para o cliente acompanhar']]];
+const NOVIDADES = [['1.6.0', 'Calendário do mês na Agenda', ['O mês inteiro em miniatura, com quantas coisas há em cada dia', 'Toque em um dia para ver os processos e os compromissos dele', 'Marcar compromisso direto no dia escolhido', 'Ao criar um projeto, o calendário mostra cada projeto com uma cor, do começo ao fim', 'Toque no dia para ver quais projetos já estão nele', 'Etapa atrasada continua aparecendo na Agenda até ser concluída']], ['1.5.2', 'Fotos antigas na galeria', ['O Claude também pode guardar fotos na galeria, a pedido do administrador']], ['1.5.1', 'Logo nova', ['A logo da Móveis Cardoso no aplicativo e no ícone do celular', 'No iPhone, apague o ícone antigo e adicione de novo à Tela de Início para ver a logo']], ['1.5.0', 'Galeria', ['Todas as fotos do aplicativo em um lugar só, com pesquisa', 'Procure pelo que aparece na foto: cozinha, ripado, painel de TV', 'Descrição e palavras de busca em cada foto, que você pode mudar', 'Guarde também as fotos dos trabalhos antigos', 'Veja as fotos por projeto e as fotos parecidas']], ['1.4.0', 'Calendário com os serviços em andamento', ['Ao criar um projeto, o calendário mostra os dias em que a oficina já está ocupada', 'Toque em um dia para ver qual serviço está nele', 'A previsão de corte e de entrega aparece antes de criar o projeto']], ['1.3.0', 'Tela própria para o computador', ['No computador, menu na lateral, que pode ser recolhido', 'Projetos em lista ou em colunas, por etapa', 'Projeto em duas áreas, com o dinheiro, o cliente e o histórico sempre à vista', 'Telas de orçamentos, clientes e materiais', 'Medidas e peças anotadas no projeto, também pelo celular']], ['1.2.0', 'Contrato guardado no projeto', ['Enviar o contrato assinado, em PDF ou em fotos, e abrir quando precisar', 'Só quem vê o dinheiro abre o contrato', 'Linha de progresso mais limpa, com o número da etapa']], ['1.1.0', 'Recebimentos e observações', ['Lançar recebimento, no projeto e no Mês: qualquer valor, com data, forma e observação', 'Um pagamento parcial abate as parcelas na ordem do contrato', 'Observação e foto ao concluir uma etapa']], ['1.0.1', 'Nome novo', ['O aplicativo agora se chama Marcenaria Cardoso']], ['1.0.0', 'Primeira versão', ['Tarefa do dia em uma tela só', 'Onde parei, com foto e áudio', 'Nove etapas com datas calculadas em dias úteis', 'Aviso antes de começar dois projetos no corte', 'Agenda com a próxima data livre', 'Dinheiro por projeto e fechamento do mês', 'Página para o cliente acompanhar']]];
 const IC = {
   orcamentos: '<path d="M6 3h9l4 4v14H6zM14.5 3v5H19M9 12h7M9 16h5"/>', clientes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.1.8 3.5 2.7 3.5 5.4"/>', materiais: '<path d="M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/>',
   galeria: '<path d="M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5"/><circle cx="15.5" cy="9" r="1.5"/>',
@@ -113,37 +113,50 @@ const pe = t => `<p class="erro" role="alert"></p><button class="botao forte che
 const campoCalendario = (nome, rot, valor) => `<div class="campo" id="calendario"><span id="cal-rot">${rot}</span><input type="hidden" name="${nome}" value="${valor}">
   <button type="button" class="cal-abrir" aria-labelledby="cal-rot cal-data" aria-expanded="false" aria-controls="cal-mes"><span id="cal-data"></span>${ic('hoje')}</button>
   <div id="cal-mes" hidden></div><p id="cal-previsao" class="mudo" role="status"></p></div>`;
+const CORES = 8;
+/** Do primeiro ao último dia de cada projeto aberto, com uma cor e uma linha que não se cruza com as outras. */
+function periodos() {
+  const oficina = new Set(), faixas = [], livreEm = [];
+  for (const o of D.ocupacao ?? []) if (o.oficina) o.dias.forEach(d => oficina.add(d));
+  for (const p of D.projetos.filter(p => p.status === 'ATIVO')) {
+    const previstos = (D.ocupacao ?? []).filter(o => o.projetoId === p.id).flatMap(o => o.dias), feitos = p.etapas.map(e => e.iniciadaEm ?? e.concluidaEm).filter(Boolean);
+    if (previstos.length) faixas.push({ p, cor: faixas.length % CORES, ini: [...previstos, ...feitos].sort()[0], fim: previstos.sort().at(-1) });
+  }
+  faixas.sort((a, b) => a.ini.localeCompare(b.ini));
+  for (const f of faixas) { const n = livreEm.findIndex(d => d < f.ini); f.linha = n < 0 ? livreEm.length : n; livreEm[f.linha] = f.fim; }
+  return { faixas, oficina };
+}
 /** Mostra os dias já tomados pelos projetos abertos e calcula a entrega para o dia escolhido. */
 function ligarCalendario(form) {
   const raiz = $('#calendario', form), campoData = $('input', raiz), botao = $('.cal-abrir', raiz), quadro = $('#cal-mes', raiz), previsao = $('#cal-previsao', raiz);
-  const servicos = new Map();
-  for (const { projetoId, ordem, dias } of D.ocupacao ?? []) for (const d of dias) servicos.set(d, [...servicos.get(d) ?? [], { p: projeto(projetoId), ordem, oficina: ordem >= 4 && ordem <= 7 }]);
-  const nomeDia = d => `${semana(d)}, ${dia(d)} de ${d.slice(0, 4)}`, etapaDe = x => `${x.p.nome} (${ETAPAS[x.ordem - 1][0].toLowerCase()})`;
+  const { faixas, oficina } = periodos();
+  const nomeDia = d => `${semana(d)}, ${dia(d)} de ${d.slice(0, 4)}`, noDia = d => faixas.filter(f => f.ini <= d && f.fim >= d);
+  const etapasDe = (f, d) => processosDo(d).filter(x => x.p === f.p).map(x => ETAPAS[x.e.ordem - 1][0].toLowerCase()).join('; ');
   let mesAberto = campoData.value.slice(0, 7), pedido = 0, espera;
 
-  const celula = d => {
-    const l = servicos.get(d) ?? [], oficina = l.some(x => x.oficina), fechado = D.semProducao.includes(d), v = d === campoData.value;
-    return `<button type="button" data-dia="${d}" tabindex="${v ? 0 : -1}" aria-pressed="${v}" ${d === D.hoje ? 'aria-current="date"' : ''} class="${oficina ? 'ocupado' : l.length ? 'outra' : ''} ${fechado ? 'fechado' : ''}" aria-label="${esc([nomeDia(d), fechado && 'sem produção', ...l.map(etapaDe)].filter(Boolean).join(', '))}">${Number(d.slice(8))}</button>`;
+  const celula = (d, alturas) => {
+    const l = noDia(d), v = d === campoData.value, fechado = D.semProducao.includes(d);
+    const barras = Array.from({ length: alturas }, (_, n) => { const f = l.find(x => x.linha === n); return `<i class="${f ? `faixa cor${f.cor} ${f.ini === d ? 'comeca' : ''} ${f.fim === d ? 'termina' : ''}` : ''}"></i>`; }).join('');
+    return `<button type="button" data-dia="${d}" tabindex="${v ? 0 : -1}" aria-pressed="${v}" ${d === D.hoje ? 'aria-current="date"' : ''} class="${oficina.has(d) ? 'ocupado' : ''} ${fechado ? 'fechado' : ''}" aria-label="${esc([nomeDia(d), fechado && 'sem produção', oficina.has(d) && 'oficina ocupada', ...l.map(f => f.p.nome)].filter(Boolean).join(', '))}"><span>${Number(d.slice(8))}</span>${barras}</button>`;
   };
   const desenharMes = () => {
-    const primeiro = mesAberto + '-01', vazias = new Date(primeiro + 'T00:00:00Z').getUTCDay(), l = [];
+    const primeiro = mesAberto + '-01', vazias = new Date(primeiro + 'T00:00:00Z').getUTCDay(), l = [], v = campoData.value;
     for (let d = primeiro; d.startsWith(mesAberto); d = maisDias(d, 1)) l.push(d);
-    const linhas = D.projetos.map(p => {
-      const de = oficina => l.filter(d => servicos.get(d)?.some(x => x.p === p && x.oficina === oficina)), a = de(true), b = de(false);
-      return a.length || b.length ? `<li><strong>${esc(p.nome)}</strong><span>${[a.length && `oficina, ${dias(a[0], a.at(-1))}`, b.length && `outras etapas, ${dias(b[0], b.at(-1))}`].filter(Boolean).join('; ')}</span></li>` : '';
-    }).join('');
+    const doMes = faixas.filter(f => f.ini <= l.at(-1) && f.fim >= primeiro), alturas = Math.max(0, ...doMes.map(f => f.linha + 1));
+    const linha = (f, texto) => `<li class="cor${f.cor}"><strong>${esc(f.p.nome)}</strong><span>${texto}</span></li>`;
     quadro.innerHTML = `<div class="cal-topo"><button type="button" class="icone" data-mes="-1" aria-label="Mês anterior">${ic('voltar')}</button><strong aria-live="polite">${mesTexto(mesAberto)}</strong><button type="button" class="icone vira" data-mes="1" aria-label="Próximo mês">${ic('voltar')}</button></div>
-      <div class="cal-dias" role="group" aria-label="Dias de ${mesTexto(mesAberto)}">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(x => `<span aria-hidden="true">${x}</span>`).join('')}${'<i></i>'.repeat(vazias)}${l.map(celula).join('')}</div>
-      <p class="cal-legenda"><span class="ocupado">Oficina ocupada</span><span class="outra">Medição, compra ou acabamento</span></p>
-      ${linhas ? `<ul class="cal-servicos">${linhas}</ul>` : '<p class="mudo">Nenhum serviço marcado neste mês.</p>'}`;
+      <div class="cal-dias faixas" role="group" aria-label="Dias de ${mesTexto(mesAberto)}">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(x => `<span aria-hidden="true">${x}</span>`).join('')}${'<b></b>'.repeat(vazias)}${l.map(d => celula(d, alturas)).join('')}</div>
+      <p class="cal-legenda"><span class="ocupado">Oficina ocupada</span></p>
+      <div class="cal-servicos" aria-live="polite"><strong>Em ${semana(v)}, ${dia(v)}</strong>${noDia(v).length ? `<ul>${noDia(v).map(f => linha(f, etapasDe(f, v) || 'nenhuma etapa neste dia')).join('')}</ul>` : '<p class="mudo">Nenhum projeto neste dia.</p>'}</div>
+      ${doMes.length ? `<div class="cal-servicos"><strong>Projetos do mês</strong><ul>${doMes.map(f => linha(f, f.ini === f.fim ? dia(f.ini) : `começa ${dia(f.ini)}, termina ${dia(f.fim)}`)).join('')}</ul></div>` : ''}`;
     if (!$('[tabindex="0"]', quadro)) $('[data-dia]', quadro).tabIndex = 0;
   };
   const prever = async () => {
-    const n = ++pedido, l = servicos.get(campoData.value) ?? [], nesteDia = l.length ? `Já em andamento neste dia: ${new Intl.ListFormat('pt-BR').format(new Set(l.map(x => x.p.nome)))}.` : '';
+    const n = ++pedido;
     const corpo = { inicio: campoData.value, ...Object.fromEntries(['medicao', 'compra', 'producao', 'instalacao'].map(k => [k, Number(form.elements[k].value)])) };
     let conta = '';
-    try { const r = await rede.pedir('simular', corpo); conta = `Corte a partir de ${dia(r.corte)} e entrega em ${dia(r.entrega)}, sem usar os dias ocupados da oficina. `; } catch { /* sem previsão: internet fora ou dias incompletos */ }
-    if (n === pedido) previsao.textContent = conta + nesteDia;
+    try { const r = await rede.pedir('simular', corpo); conta = `Corte a partir de ${dia(r.corte)} e entrega em ${dia(r.entrega)}, sem usar os dias ocupados da oficina.`; } catch { /* sem previsão: internet fora ou dias incompletos */ }
+    if (n === pedido) previsao.textContent = conta;
   };
   const mostrar = aberto => { quadro.hidden = !aberto; botao.setAttribute('aria-expanded', aberto); if (aberto) { mesAberto = campoData.value.slice(0, 7); desenharMes(); } };
   const escolher = d => {
@@ -364,7 +377,7 @@ function cartaoCalendario() {
   const d = diaAgenda ?? D.hoje, ym = mesAgenda ?? d.slice(0, 7), primeiro = ym + '-01', l = [];
   for (let x = primeiro; x.startsWith(ym); x = maisDias(x, 1)) l.push(x);
   const celula = x => {
-    const a = D.agenda.filter(y => y.data === x), e = processosDo(x), n = a.length + e.length, oficina = e.some(y => y.e.ordem >= 4 && y.e.ordem <= 7 && !y.e.concluidaEm) || a.some(y => y.ocupaDia);
+    const a = D.agenda.filter(y => y.data === x), e = processosDo(x), n = a.length + e.length, oficina = D.ocupacao?.some(o => o.oficina && o.dias.includes(x)) || a.some(y => y.ocupaDia);
     return `<button data-a="dia-agenda" data-v="${x}" aria-pressed="${x === d}" ${x === D.hoje ? 'aria-current="date"' : ''} class="${oficina && x >= D.hoje ? 'ocupado' : ''} ${x < D.hoje || D.semProducao.includes(x) ? 'fechado' : ''}" aria-label="${semana(x)}, ${dia(x)}, ${n ? plural(n, 'item', 'itens') : 'livre'}">${Number(x.slice(8))}<b>${n || ''}</b></button>`;
   };
   const a = D.agenda.filter(x => x.data === d), e = processosDo(d);
