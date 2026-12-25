@@ -20,6 +20,8 @@ Aplicativo de gestão da marcenaria. Interface e textos em português do Brasil,
 ## Decisões (dezembro de 2026, pedido do dono)
 - Um projeto por vez entre corte e pré-montagem; o segundo só com confirmação.
 - Parcelas de 50% no contrato, 30% com os móveis prontos e 20% no fim da instalação.
+- O processo começa em Medidas e orçamento e Aprovação do cliente; só depois vem o contrato (11 etapas, constantes em `lib/regras.js`). Sem aprovação, o projeto não ocupa a oficina, não tem data prometida e não aceita contrato; ele fica na tela Orçamentos, e a criação não pede data. Ao aprovar, é obrigatório escolher a data de início e os dias de medição, compra, produção e montagem. Mudar o valor antes do contrato pede nova aprovação. `propostas` guarda os envios, com valor: só com a permissão `dinheiro`, nunca na página do cliente.
+- Cada projeto tem as suas etapas: `fora` na etapa tira ela do projeto, mas `ordem` é sempre o número fixo. Percorra `valem(p)`, nunca a posição na lista; só medidas, aprovação, contrato e instalação valem para todos. Sem pré-montagem, a parcela de 30% vence na última etapa da oficina.
 - A pedra não é serviço da oficina: os acabamentos ficam para o dia útil seguinte a ela.
 - Página do cliente na primeira versão. Fora dela: nota fiscal, plano de corte, estoque e cobrança automática.
 - Contrato guardado (`contratos` no projeto, arquivo com letra `d`) só abre para quem tem a permissão `dinheiro`; nunca vai para a página do cliente.

@@ -17,6 +17,7 @@ test('galeria reúne todas as imagens; notas e contratos só para quem vê o din
   const st = estadoNovo(), clienteId = faz(st, 'clientes', { nome: 'Ana', telefone: '4733330000', endereco: 'Rua A' }).id, p = faz(st, 'projetos', { ...cozinha, clienteId }).id, [a, n, g] = [foto(), foto(), foto()], d = foto('d');
   faz(st, `projetos/${p}/registros`, { foto: a }, marc);
   faz(st, 'gastos', { projetoId: p, descricao: 'MDF', categoria: 'MATERIAL', valor: 10, data: '2027-03-01', foto: n });
+  for (const e of st.projetos[0].etapas.slice(0, 2)) faz(st, `projetos/${p}/etapas/${e.id}/concluir`, cozinha);
   faz(st, `projetos/${p}/contratos`, { nome: 'Contrato', arquivos: [d, d.replace('jpg', 'pdf')] });
   faz(st, 'galeria', { arquivos: [g], trabalho: 'Roupeiro antigo' }, marc);
   assert.deepEqual(new Set(galeria(st, admin).map(x => x.arquivo)), new Set([a, n, g, d]));
