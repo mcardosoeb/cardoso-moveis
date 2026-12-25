@@ -304,7 +304,7 @@ function lateral(ativa) {
 }
 /** Tabela densa. Cada coluna é um texto ou [texto, classe, chave de ordenação]. */
 const tabela = (cols, linhas) => `<div class="tabela"><table><thead><tr>${cols.map(c => { const [t, k = '', o] = [].concat(c), v = o && ordem.k === o; return `<th scope="col" class="${k}" ${v ? `aria-sort="${ordem.desce ? 'descending' : 'ascending'}"` : ''}>${o ? `<button data-a="ordenar" data-v="${o}">${t}<i aria-hidden="true">${v ? ordem.desce ? '↓' : '↑' : ''}</i></button>` : t || '<span class="so-leitor">Ações</span>'}</th>`; }).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table></div>`;
-const FASES = [['Orçamento', 1, 2], ['Contrato', 3, 3], ['Medição e projeto', 4, 4], ['Material', 5, 5], ['Produção', 6, 8], ['Instalação', 9, 10], ['Pós-venda', 11, 11]];
+const FASES = [['Orçamento', 1, 2], ['Contrato', 3, 3], ['Medição', 4, 4], ['Material', 5, 5], ['Produção', 6, 8], ['Instalação', 9, 10], ['Pós-venda', 11, 11]];
 const preco = p => p.valor ? reais(p.valor) : '<span class="etiqueta alerta">Falta o orçamento</span>';
 function projetosMesa() {
   const colunas = pegar('visao') === 'colunas', ve = !!D.mes, n = p => etapaAtual(p)?.ordem ?? ETAPAS.length + 1;
