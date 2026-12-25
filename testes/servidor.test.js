@@ -81,6 +81,7 @@ test('contrato: PDF ou foto, só para quem vê o dinheiro', async t => {
   const arquivo = (await p('arquivos?tipo=contrato', pdf)).j.id; assert.match(arquivo, /^d[0-9a-f]{32}\.pdf$/);
   const jpg = (await p('arquivos?tipo=contrato', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40)]))).j.id; assert.match(jpg, /^d.*\.jpg$/);
   const { id } = (await p('projetos', projeto)).j;
+  for (const e of (await p('tudo')).j.projetos[0].etapas.slice(0, 2)) await p(`projetos/${id}/etapas/${e.id}/concluir`, {});
   assert.equal((await p('arquivos/' + arquivo)).s, 404);
   assert.equal((await p(`projetos/${id}/contratos`, { nome: 'Contrato' })).s, 400);
   assert.equal((await p(`projetos/${id}/contratos`, { nome: 'Contrato "1"', arquivos: [arquivo, jpg] })).s, 200);
