@@ -5,7 +5,7 @@ export function telaCliente(d, foto) {
   return `<header class="cli-topo"><p>${esc(d.oficina)}</p><h1>${esc(d.projeto)}</h1></header>
   <section class="cartao">
     <p class="mudo">Olá, ${esc(d.cliente)}.</p>
-    <p class="cli-previsao">${d.instalado ? `Móveis instalados em <strong>${dia(d.previsao)}</strong>` : `Instalação prevista até <strong>${semana(d.previsao)}, ${dia(d.previsao)}</strong>`}</p>
+    <p class="cli-previsao">${d.instalado ? `Móveis instalados em <strong>${dia(d.previsao)}</strong>` : d.previsao ? `Instalação prevista até <strong>${semana(d.previsao)}, ${dia(d.previsao)}</strong>` : 'A data da instalação sai depois da sua aprovação'}</p>
     ${progresso(d.etapas.map(e => ({ feita: e.feitaEm })), atual)}
     <p class="mudo">${d.faltam ? `${plural(d.feitas, 'etapa pronta', 'etapas prontas')}, ${d.faltam === 1 ? 'falta' : 'faltam'} ${d.faltam}` : 'Todas as etapas foram concluídas'}</p>
   </section>
